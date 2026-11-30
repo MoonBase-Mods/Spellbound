@@ -277,7 +277,8 @@ public class SmiteSpell extends ImbuementSpell {
 
                     sacredBlade.setDark(isDark);
                 });
-
+                level.playSound(null, context.getCaster().blockPosition(), SpellboundSounds.SMITE_SWOOSH.get(),
+                        SoundSource.PLAYERS, 0.6F + level.random.nextFloat() * 0.3F , 0.9F + level.random.nextFloat() * 0.3F);
                 this.consumeMana(caster, 10);
                 this.addCooldown(SBSkills.SACRED_BLADE, 20);
             } else if (context.isChoice(SBSkills.PRAYERFUL_STRIKE) && context.hasSkillReady(SBSkills.PRAYERFUL_STRIKE)) {
@@ -310,6 +311,9 @@ public class SmiteSpell extends ImbuementSpell {
                 }
 
                 String suffix = isDark ? "_dark" : "";
+
+                level.playSound(null, context.getCaster().blockPosition(), SpellboundSounds.SMITE_STRIKE.get(),
+                        SoundSource.PLAYERS, 0.9F + level.random.nextFloat() * 0.3F , 0.9F + level.random.nextFloat() * 0.3F);
                 this.triggerSpellFX(EffectData.StaticEntity.of(CommonClass.customLocation("smite_prayerful_strike" + suffix), context.getCaster().getId(), EntityEffectExecutor.AutoRotate.NONE)
                         .setOffset(0, 0.1, 0)
                         .setAllowMulti(true)

@@ -40,7 +40,7 @@ public class SacredBlade extends VFXSpellProjectile<SmiteSpell> {
 //        return SacredBladeEffect.SacredBladeBuilder.of(this.getId());
         return EffectBuilder.Entity.of(this.getEffectLocation(), this.getId(), EntityEffectExecutor.AutoRotate.NONE)
                 .setOffset(0.5, -0.25, 0)
-                .setRotation(this.getXRot(), this.getYRot(), 0);
+                .setRotation(this.getXRot(), this.getYRot()+90, 0);
     }
 
     @Override
