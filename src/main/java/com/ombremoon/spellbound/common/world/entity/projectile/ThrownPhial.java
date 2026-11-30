@@ -240,11 +240,13 @@ public class ThrownPhial extends ThrowableItemProjectile implements ItemSupplier
         if (state.getBlock() instanceof DivineShrineBlock block) {
             if (block.canConvert(state, type)) {
                 BlockPos center = block.getShrineBase(state, pos);
-                var blocks = block.getFullBlockShape(level, pos, state);
-                for (BlockPos blockPos : blocks) {
+                var blocks = block.getMultiblockShape(level, pos, state);
+                for (BlockPos blockPos : blocks.getGlobalPositions()) {
                     BlockState blockState = level.getBlockState(blockPos);
-                    blockState = blockState.setValue(DivineShrineBlock.CURSED, isCursed).setValue(DivineShrineBlock.ACTIVE, false);
-                    level.setBlock(blockPos, blockState, 3);
+                    if (blockState.is(SBTags.Blocks.DIVINE_SHRINE)) {
+                        blockState = blockState.setValue(DivineShrineBlock.CURSED, isCursed).setValue(DivineShrineBlock.ACTIVE, false);
+                        level.setBlock(blockPos, blockState, 3);
+                    }
                 }
 
                 if (!level.isClientSide) {

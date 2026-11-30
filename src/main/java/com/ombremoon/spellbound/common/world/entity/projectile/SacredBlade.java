@@ -7,6 +7,7 @@ import com.ombremoon.spellbound.common.init.SBSkills;
 import com.ombremoon.spellbound.common.world.entity.VFXSpellProjectile;
 import com.ombremoon.spellbound.common.world.spell.divine.SmiteSpell;
 import com.ombremoon.spellbound.main.CommonClass;
+import com.ombremoon.spellbound.util.SpellUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -30,6 +31,8 @@ public class SacredBlade extends VFXSpellProjectile<SmiteSpell> {
     private static final EntityDataAccessor<Integer> SIZE = SynchedEntityData.defineId(SacredBlade.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DARK = SynchedEntityData.defineId(SacredBlade.class, EntityDataSerializers.BOOLEAN);
     private int life;
+    private int hitBlockTick;
+    private boolean hitBlock;
 
     public SacredBlade(EntityType<? extends Projectile> entityType, Level level) {
         super(entityType, level);
@@ -37,10 +40,10 @@ public class SacredBlade extends VFXSpellProjectile<SmiteSpell> {
 
     @Override
     protected EffectBuilder<?> getEffect() {
-//        return SacredBladeEffect.SacredBladeBuilder.of(this.getId());
         return EffectBuilder.Entity.of(this.getEffectLocation(), this.getId(), EntityEffectExecutor.AutoRotate.NONE)
                 .setOffset(0.5, -0.25, 0)
-                .setRotation(this.getXRot(), this.getYRot(), 0);
+                .setRotation(this.getXRot(), this.getYRot(), 0)
+                .setForcedDeath(true);
     }
 
     @Override
@@ -85,6 +88,9 @@ public class SacredBlade extends VFXSpellProjectile<SmiteSpell> {
         }
 
         this.tickDespawn();
+        if (this.hitBlock) {
+            this.tickBlockDespawn();
+        }
     }
 
     @Override
@@ -109,8 +115,8 @@ public class SacredBlade extends VFXSpellProjectile<SmiteSpell> {
     @Override
     protected void onHitBlock(BlockHitResult result) {
         super.onHitBlock(result);
-        if (!this.level().isClientSide) {
-            this.discard();
+        if (!this.level().isClientSide && !this.level().getBlockState(result.getBlockPos()).canBeReplaced()) {
+            this.hitBlock = true;
         }
     }
 
@@ -131,6 +137,13 @@ public class SacredBlade extends VFXSpellProjectile<SmiteSpell> {
     protected void tickDespawn() {
         this.life++;
         if (this.life >= 100) {
+            this.discard();
+        }
+    }
+
+    protected void tickBlockDespawn() {
+        this.hitBlockTick++;
+        if (this.hitBlockTick >= 20) {
             this.discard();
         }
     }

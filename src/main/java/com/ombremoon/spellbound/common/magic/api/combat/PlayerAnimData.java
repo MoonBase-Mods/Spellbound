@@ -8,7 +8,7 @@ import java.util.Map;
 
 public class PlayerAnimData {
     private final AbstractClientPlayer player;
-    private final Map<AnimationRule, Boolean> rules = new Object2ObjectArrayMap<>();
+    private final Map<AnimationRule, AnimProperties.RuleDefinition> rules = new Object2ObjectArrayMap<>();
     private SBAnimation currentAnimation;
     private int currentAnimationTick;
     private boolean animationActive;
@@ -22,19 +22,11 @@ public class PlayerAnimData {
     }
 
     public void tick() {
-        this.updateAnimationRestrictions();
-    }
 
-    public void updateAnimationRestrictions() {
-        if (this.currentAnimation != null && this.animationActive) {
-            AnimProperties properties = this.currentAnimation.properties();
-            if (this.currentAnimationTick > properties.startTick() && ) {
-
-            }
-        }
     }
 
     public boolean checkAnimationRule(AnimationRule rule) {
-        return this.rules.getOrDefault(rule, rule.defaultRule());
+        var definition = this.rules.get(rule);
+        return definition != null && definition.withinTickRange(this.currentAnimationTick) ? definition.value() : rule.defaultRule();
     }
 }

@@ -33,7 +33,6 @@ public record SBAnimation(ResourceLocation animation, Type type, boolean station
             SBAnimation::new
     );
 
-    //AnimProperties
     //isMotionTracking
 
     public SBAnimation(String animation, Type type, boolean stationary) {
