@@ -8,6 +8,8 @@ import com.ombremoon.spellbound.common.magic.acquisition.deception.RuleType;
 import com.ombremoon.spellbound.common.magic.acquisition.deception.PuzzleDungeonData;
 import com.ombremoon.spellbound.common.magic.api.AbstractSpell;
 import com.ombremoon.spellbound.common.magic.api.SpellType;
+import com.ombremoon.spellbound.common.magic.api.combat.AnimationRule;
+import com.ombremoon.spellbound.common.magic.api.combat.PlayerAnimData;
 import com.ombremoon.spellbound.common.magic.familiars.FamiliarHandler;
 import com.ombremoon.spellbound.common.magic.skills.Skill;
 import com.ombremoon.spellbound.common.magic.skills.SkillHolder;
@@ -107,9 +109,14 @@ public class SpellUtil {
     public static boolean canCastSpell(LivingEntity livingEntity, AbstractSpell spell) {
         var handler = getSpellHandler(livingEntity);
         Level level = livingEntity.level();
-        if (!handler.inCastMode()) return false;
-        if (livingEntity instanceof Player player && player.getAbilities().instabuild) return true;
-        if (EffectManager.isSilenced(livingEntity)) return false;
+        if (!handler.inCastMode())
+            return false;
+
+        if (EffectManager.isSilenced(livingEntity))
+            return false;
+
+        if (livingEntity instanceof Player player && player.getAbilities().instabuild)
+            return true;
 
         if (!level.isClientSide && PuzzleDungeonData.hasRule((ServerLevel) level, RuleType.NO_SPELL_CASTING, spell.spellType()))
             return false;

@@ -148,6 +148,14 @@ public class PayloadHandler {
         PacketDistributor.sendToServer(new PlayerMovementPayload(PlayerMovementPayload.Movement.ROTATE, 0, 0, yRot));
     }
 
+    public static void playerAttack() {
+        PacketDistributor.sendToServer(new PlayerAttackPayload());
+    }
+
+    public static void resetAnimData() {
+        PacketDistributor.sendToServer(new ResetAnimDataPayload());
+    }
+
     public static void updateCastMode(Player player, boolean castMode) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new UpdateCastModePayload(player.getId(), castMode));
     }
@@ -489,6 +497,16 @@ public class PayloadHandler {
                 PlayerMovementPayload.TYPE,
                 PlayerMovementPayload.STREAM_CODEC,
                 ServerPayloadHandler::handleNetworkPlayerMovement
+        );
+        registrar.playToServer(
+                PlayerAttackPayload.TYPE,
+                PlayerAttackPayload.STREAM_CODEC,
+                ServerPayloadHandler::handlePlayerAttack
+        );
+        registrar.playToServer(
+                ResetAnimDataPayload.TYPE,
+                ResetAnimDataPayload.STREAM_CODEC,
+                ServerPayloadHandler::handleResetAnimData
         );
 
         registrar.playBidirectional(

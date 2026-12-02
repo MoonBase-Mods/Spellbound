@@ -2,6 +2,7 @@ package com.ombremoon.spellbound.networking.serverbound;
 
 import com.ombremoon.spellbound.common.magic.SpellContext;
 import com.ombremoon.spellbound.common.magic.api.AbstractSpell;
+import com.ombremoon.spellbound.common.magic.api.combat.PlayerAttackController;
 import com.ombremoon.spellbound.common.world.entity.SBMerchant;
 import com.ombremoon.spellbound.util.SpellUtil;
 import net.minecraft.network.chat.Component;
@@ -106,5 +107,18 @@ public class ServerPayloadHandler {
         } else if (payload.movement() == PlayerMovementPayload.Movement.ROTATE) {
             player.setYBodyRot(payload.yRot());
         }
+    }
+
+    public static void handlePlayerAttack(final PlayerAttackPayload payload, final IPayloadContext context) {
+        Player player = context.player();
+        var handler = SpellUtil.getSpellHandler(player);
+        PlayerAttackController controller = handler.getAttackController();
+        controller.attemptAttack();
+    }
+
+    public static void handleResetAnimData(final ResetAnimDataPayload payload, final IPayloadContext context) {
+        Player player = context.player();
+        var handler = SpellUtil.getSpellHandler(player);
+        handler.resetAnimData();
     }
 }

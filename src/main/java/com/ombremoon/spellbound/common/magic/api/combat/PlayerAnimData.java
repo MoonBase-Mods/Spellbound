@@ -1,32 +1,109 @@
 package com.ombremoon.spellbound.common.magic.api.combat;
 
+import com.google.common.collect.ArrayListMultimap;
+import com.google.common.collect.Multimap;
 import com.ombremoon.spellbound.common.magic.api.SBAnimation;
-import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
-import net.minecraft.client.player.AbstractClientPlayer;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import net.minecraft.world.entity.player.Player;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.Map;
+import java.util.List;
 
-public class PlayerAnimData {
-    private final AbstractClientPlayer player;
-    private final Map<AnimationRule, AnimProperties.RuleDefinition> rules = new Object2ObjectArrayMap<>();
-    private SBAnimation currentAnimation;
-    private int currentAnimationTick;
-    private boolean animationActive;
+public abstract class PlayerAnimData implements AnimData {
+    protected final Player player;
+    protected final Multimap<AnimationRule, AnimProperties.RuleDefinition> rules = ArrayListMultimap.create();
+    protected final List<AnimProperties.LifecycleDefinition> lifecycles = new ObjectArrayList<>();
+    protected SBAnimation currentAnimation;
+    protected float currentAnimationTick;
+    protected float prevAnimationTick;
+    protected boolean animationActive;
+    protected final List<FrameData> frames = new ObjectArrayList<>();
 
-    public PlayerAnimData(AbstractClientPlayer player) {
+    protected PlayerAnimData(Player player) {
         this.player = player;
     }
 
-    public AbstractClientPlayer getPlayer() {
-        return this.player;
+    public void initializeAnimData(SBAnimation animation) {
+        this.resetAnimDataInternal();
+        this.currentAnimation = animation;
+        this.currentAnimationTick = 0;
+        this.animationActive = true;
+
+        AnimProperties properties = animation.properties();
+        this.frames.addAll(properties.data());
+        for (var definition : properties.rules().rules()) {
+            this.rules.put(definition.rule(), definition);
+        }
+
+        var optional = properties.lifecycle();
+        if (optional.isPresent()) {
+            var list = optional.get();
+            this.lifecycles.addAll(list);
+        }
     }
 
-    public void tick() {
+    public void resetAnimData() {
+        this.resetAnimDataInternal();
+    }
 
+    private void resetAnimDataInternal() {
+        this.currentAnimation = null;
+        this.currentAnimationTick = 0;
+        this.animationActive = false;
+        this.frames.clear();
+        this.rules.clear();
+        this.lifecycles.clear();
     }
 
     public boolean checkAnimationRule(AnimationRule rule) {
-        var definition = this.rules.get(rule);
-        return definition != null && definition.withinTickRange(this.currentAnimationTick) ? definition.value() : rule.defaultRule();
+        return this.checkAnimationRule(rule, this.currentAnimationTick);
+    }
+
+    public boolean checkPrevAnimationRule(AnimationRule rule) {
+        return this.checkAnimationRule(rule, this.prevAnimationTick);
+    }
+
+    private boolean checkAnimationRule(AnimationRule rule, float tick) {
+        var definitions = this.rules.get(rule);
+        for (var definition : definitions) {
+            if (this.isActive() && definition.withinTickRange(tick)) {
+                return definition.value();
+            }
+        }
+
+        return rule.defaultRule();
+    }
+
+    protected FrameData getFrame(float tick) {
+        FrameData frame = null;
+        for (var frameData : this.frames) {
+            frame = frameData;
+
+            if (frameData.recoveryTick() > tick) {
+                break;
+            }
+        }
+
+        return frame;
+    }
+
+    protected int getLifecycleOrder(float tick) {
+        AnimationLifecycle lifecycle = this.getLifecycle(tick);
+        return lifecycle != null ? lifecycle.getOrder() : 0;
+    }
+
+    @Nullable
+    protected AnimationLifecycle getLifecycle(float tick) {
+        for (var definition : this.lifecycles) {
+            if (definition.withinTickRange(tick)) {
+                return definition.lifecycle();
+            }
+        }
+
+        return null;
+    }
+
+    public boolean isActive() {
+        return this.currentAnimation != null && this.animationActive;
     }
 }

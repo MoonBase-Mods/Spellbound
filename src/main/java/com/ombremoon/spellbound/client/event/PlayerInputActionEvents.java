@@ -1,19 +1,18 @@
 package com.ombremoon.spellbound.client.event;
 
-import com.ombremoon.spellbound.client.AnimationHelper;
 import com.ombremoon.spellbound.client.KeyBinds;
 import com.ombremoon.spellbound.common.magic.EffectManager;
 import com.ombremoon.spellbound.common.magic.SpellContext;
 import com.ombremoon.spellbound.common.magic.SpellHandler;
 import com.ombremoon.spellbound.common.magic.api.AbstractSpell;
 import com.ombremoon.spellbound.common.magic.api.ChargeableSpell;
-import com.ombremoon.spellbound.common.magic.api.SBAnimation;
 import com.ombremoon.spellbound.common.magic.api.SpellType;
+import com.ombremoon.spellbound.common.magic.api.combat.AnimationRule;
+import com.ombremoon.spellbound.common.magic.api.combat.PlayerAnimData;
+import com.ombremoon.spellbound.common.magic.api.combat.PlayerAttackController;
 import com.ombremoon.spellbound.main.Constants;
 import com.ombremoon.spellbound.networking.PayloadHandler;
 import com.ombremoon.spellbound.util.SpellUtil;
-import com.zigythebird.playeranim.animation.PlayerAnimationController;
-import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.nbt.CompoundTag;
@@ -58,7 +57,12 @@ public class PlayerInputActionEvents {
         var handler = SpellUtil.getSpellHandler(player);
         if (handler.inCastMode()) {
             while (minecraft.options.keyAttack.consumeClick()) {
-                Constants.LOG.info("Test Click");
+                PlayerAttackController controller = handler.getAttackController();
+                if (controller.canExecuteAttack()) {
+                    PayloadHandler.playerAttack();
+                    player.resetAttackStrengthTicker();
+                    //lock hotkeys
+                }
             }
         }
     }
@@ -67,7 +71,6 @@ public class PlayerInputActionEvents {
         Entity entity = event.getEntity();
         if (!(entity instanceof AbstractClientPlayer player)) return;
 
-        AnimationHelper.tick(player);
         var handler = SpellUtil.getSpellHandler(player);
         SpellType<?> spellType = handler.getSelectedSpell();
         if (spellType == null) return;
@@ -93,14 +96,14 @@ public class PlayerInputActionEvents {
                 if (canChargeSpell(spell)) {
                     if (handler.isChargingOrChannelling()) {
                         stopChargeOrChannel(player, handler, spell, true);
-                    } else if (handler.castTick == 0) {
+                    } else if (canCast(handler) && handler.castTick == 0) {
                         startCasting(handler, spell);
                         handler.setChargingOrChannelling(true);
                         PayloadHandler.setChargeOrChannel(true);
                     }
                 } else if (handler.isChargingOrChannelling()) {
                     stopChargeOrChannel(player, handler, spell, false);
-                } else if (handler.castTick == 0) {
+                } else if (canCast(handler) && handler.castTick == 0) {
                     startCasting(handler, spell);
                 }
             }
@@ -154,6 +157,11 @@ public class PlayerInputActionEvents {
         return spell instanceof ChargeableSpell chargeable && chargeable.canCharge(context) && chargeable.maxCharges(context) > 0;
     }
 
+    private static boolean canCast(SpellHandler handler) {
+        PlayerAnimData animData = handler.getAnimData();
+        return animData.checkAnimationRule(AnimationRule.SPELL_CAST)/* && animData.checkAnimationRule(AnimationRule.CAN_PERFORM_ACTION)*/;
+    }
+
     private static void startCasting(SpellHandler handler, AbstractSpell spell) {
         SpellContext spellContext = createContext(spell);
         spell.onCastStart(spellContext);
@@ -181,12 +189,6 @@ public class PlayerInputActionEvents {
         if (!minecraft.mouseHandler.isMouseGrabbed()) return false;
         if (EffectManager.isSilenced(minecraft.player)) return false;
         return minecraft.isWindowActive();
-    }
-
-    private static boolean isPlayingCastingAnimation(AbstractClientPlayer player, SpellHandler handler) {
-        PlayerAnimationController spellController = (PlayerAnimationController) PlayerAnimationAccess.getPlayerAnimationLayer(player, SBAnimation.ACTION_ANIMATION);
-        SBAnimation animation = handler.getAnimationForLayer(SBAnimation.ACTION_ANIMATION);
-        return animation != null && AnimationHelper.isAnimationPlaying(spellController, animation) && animation.stationary();
     }
 
     public static void castSpell(Player player, AbstractSpell spell) {

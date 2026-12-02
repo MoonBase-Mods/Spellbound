@@ -2,11 +2,15 @@ package com.ombremoon.spellbound.common.magic.api;
 
 import com.ombremoon.spellbound.common.events.EventFactory;
 import com.ombremoon.spellbound.common.magic.SpellContext;
+import com.ombremoon.spellbound.common.magic.api.combat.AnimProperties;
+import com.ombremoon.spellbound.common.magic.api.combat.AnimationRuleSets;
+import com.ombremoon.spellbound.common.world.spell.divine.SmiteSpell;
 import com.ombremoon.spellbound.util.SpellUtil;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BiFunction;
@@ -38,18 +42,22 @@ public abstract class AnimatedSpell extends AbstractSpell {
         }
     }
     /**
-     * Plays an animation for the player. This is called server-side for all players to see the animation
+     * Plays an animation for the player. This must be called server-side for all players to see the animation
      * @param player The player performing the animation
      * @param animation The animation information
      */
     protected void playAnimation(Player player, SBAnimation animation) {
-        var handler = SpellUtil.getSpellHandler(player);
-        handler.playAnimation(player, animation, SpellUtil.getCastSpeed(player));
+        if (!player.level().isClientSide) {
+            var handler = SpellUtil.getSpellHandler(player);
+            handler.playAnimation(animation, SpellUtil.getCastSpeed(player));
+        }
     }
 
     protected void stopAnimation(Player player, SBAnimation animation) {
-        var handler = SpellUtil.getSpellHandler(player);
-        handler.stopAnimation(player, animation);
+        if (!player.level().isClientSide) {
+            var handler = SpellUtil.getSpellHandler(player);
+            handler.stopAnimation(animation);
+        }
     }
 
     protected void playMovementAnimation(Player player, ResourceLocation movementAnimation, @Nullable SBAnimation fallbackAnimation) {
@@ -69,7 +77,7 @@ public abstract class AnimatedSpell extends AbstractSpell {
     }
 
     public static class Builder<T extends AnimatedSpell> extends AbstractSpell.Builder<T> {
-        protected BiFunction<SpellContext, T, SBAnimation> castAnimation = (context, spell) -> new SBAnimation("simple_cast", SBAnimation.Type.CAST, true);
+        protected BiFunction<SpellContext, T, SBAnimation> castAnimation = (context, spell) -> new SBAnimation("simple_cast", SBAnimation.Type.CAST, true, true, AnimProperties.DEFAULT);
 
         public Builder<T> manaCost(int manaCost) {
             this.manaCost = manaCost;

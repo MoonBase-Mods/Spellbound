@@ -10,6 +10,9 @@ import com.ombremoon.spellbound.common.magic.api.*;
 import com.ombremoon.spellbound.common.magic.api.buff.SkillBuff;
 import com.ombremoon.spellbound.common.magic.api.buff.SpellEventListener;
 import com.ombremoon.spellbound.common.magic.api.buff.SpellModifier;
+import com.ombremoon.spellbound.common.magic.api.combat.AnimationRule;
+import com.ombremoon.spellbound.common.magic.api.combat.PlayerAnimData;
+import com.ombremoon.spellbound.common.magic.api.combat.PlayerAttackController;
 import com.ombremoon.spellbound.common.magic.familiars.FamiliarHandler;
 import com.ombremoon.spellbound.common.magic.skills.Skill;
 import com.ombremoon.spellbound.common.magic.skills.SkillHolder;
@@ -76,6 +79,7 @@ public class SpellHandler implements INBTSerializable<CompoundTag>, Loggable {
     private UpgradeTree upgradeTree;
     private FamiliarHandler familiars;
     private PlayerSpellActions divineActions;
+    private PlayerAttackController attacker;
     protected boolean castMode;
     private Set<SpellType<?>> spellSet = new ObjectOpenHashSet<>();
     private Set<SpellType<?>> equippedSpellSet = new ObjectOpenHashSet<>();
@@ -143,8 +147,12 @@ public class SpellHandler implements INBTSerializable<CompoundTag>, Loggable {
         this.skillBuffs.forEach((skillBuff, integer) -> this.removeSkillBuff(skillBuff));
         caster.setData(SBData.MANA, this.getMaxMana());
 
-        if (!this.isClientSide()) {
-            this.getSpellActions();
+        if (caster instanceof Player player) {
+            this.attacker = new PlayerAttackController(player);
+
+            if (!this.isClientSide()) {
+                this.getSpellActions();
+            }
         }
 
         this.initialized = true;
@@ -193,10 +201,8 @@ public class SpellHandler implements INBTSerializable<CompoundTag>, Loggable {
         this.skillHolder.getCooldowns().tick();
         this.familiars.tick();
 
-        if (/*!this.isClientSide() && */this.caster instanceof Player/* && this.caster.tickCount % 20 == 0*/) {
-//            this.caster.setIsInPowderSnow(true);
-//            this.caster.setTicksFrozen(this.caster.getTicksRequiredToFreeze());
-//            this.caster.setIsInPowderSnow(true);
+        if (this.caster instanceof Player) {
+            this.attacker.tick();
         }
     }
 
@@ -743,21 +749,38 @@ public class SpellHandler implements INBTSerializable<CompoundTag>, Loggable {
 
     /**
      * Plays an animation for the player. This is called server-side for all players to see the animation
-     * @param player The player performing the animation
      * @param animation The animation information
      */
-    public void playAnimation(Player player, SBAnimation animation, float animationSpeed) {
+    public void playAnimation(SBAnimation animation, float animationSpeed) {
+        if (!(this.caster instanceof Player player))
+            return;
+
         this.animationForLayer.put(animation.type().getAnimationLayer(), animation);
-        if (!isClientSide()) {
-            PayloadHandler.handleAnimation(player, animation, animationSpeed, false);
+        PlayerAnimData animData = this.getAnimData();
+        boolean success = animData.playAnimation(animation, animationSpeed);
+        if (this.isClientSide() && !success) {
+            PayloadHandler.resetAnimData();
         }
     }
 
-    public void stopAnimation(Player player, SBAnimation animation) {
+    public void stopAnimation(SBAnimation animation) {
+        if (!(this.caster instanceof Player player))
+            return;
+
         this.animationForLayer.remove(animation.type().getAnimationLayer());
-        if (!isClientSide()) {
+        PlayerAnimData animData = this.getAnimData();
+        animData.stopAnimation(animation);
+        /*if (!isClientSide()) {
             PayloadHandler.handleAnimation(player, animation, 0.0F, true);
-        }
+        }*/
+    }
+
+    public void resetAnimData() {
+        if (!(this.caster instanceof Player player))
+            return;
+
+        PlayerAnimData animData = this.getAnimData();
+        animData.resetAnimData();
     }
 
     public SBAnimation getAnimationForLayer(ResourceLocation layer) {
@@ -769,6 +792,13 @@ public class SpellHandler implements INBTSerializable<CompoundTag>, Loggable {
      * @return If the player is supposed to be stationary
      */
     public boolean isStationary() {
+        if (this.caster instanceof Player) {
+            PlayerAnimData animData = this.getAnimData();
+            if (!animData.checkAnimationRule(AnimationRule.CAN_MOVE)) {
+                return true;
+            }
+        }
+
         return this.stationaryTicks > 0
                 || EffectManager.isRooted(this.caster)
                 || this.caster.hasEffect(SBEffects.FEAR)
@@ -921,9 +951,6 @@ public class SpellHandler implements INBTSerializable<CompoundTag>, Loggable {
     }
 
     public PlayerSpellActions getSpellActions() {
-        if (!(this.caster instanceof Player))
-            return null;
-
         if (this.caster.level().isClientSide) {
             warn("Tried to retrieve Divine Actions from the client, but they do not exist.");
             return null;
@@ -933,6 +960,14 @@ public class SpellHandler implements INBTSerializable<CompoundTag>, Loggable {
             this.divineActions = new PlayerSpellActions((ServerPlayer) this.caster);
 
         return this.divineActions;
+    }
+
+    public PlayerAttackController getAttackController() {
+        return this.attacker;
+    }
+
+    public PlayerAnimData getAnimData() {
+        return this.attacker.getAnimData();
     }
 
     public boolean isClientSide() {

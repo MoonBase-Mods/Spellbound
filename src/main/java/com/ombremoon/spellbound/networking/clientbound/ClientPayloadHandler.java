@@ -1,7 +1,6 @@
 package com.ombremoon.spellbound.networking.clientbound;
 
 import com.lowdragmc.photon.client.fx.BlockEffectExecutor;
-import com.ombremoon.spellbound.client.AnimationHelper;
 import com.ombremoon.spellbound.client.photon.EffectBuilder;
 import com.ombremoon.spellbound.client.photon.FXEmitter;
 import com.ombremoon.spellbound.client.photon.converter.EffectDataConverter;
@@ -50,12 +49,19 @@ public class ClientPayloadHandler {
     public static void handleAnimation(HandleAnimationPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             Player player = context.player().level().getPlayerByUUID(UUID.fromString(payload.playerId()));
-            if (player instanceof AbstractClientPlayer clientPlayer) {
-                if (payload.stopAnimation()) {
+            if (player instanceof AbstractClientPlayer) {
+                var handler = SpellUtil.getSpellHandler(player);
+                if (!payload.stopAnimation()) {
+                    handler.playAnimation(payload.animation(), payload.castSpeed());
+                } else {
+                    handler.stopAnimation(payload.animation());
+                }
+
+                /*if (payload.stopAnimation()) {
                     AnimationHelper.stopAnimation(clientPlayer, payload.animation());
                 } else {
                     AnimationHelper.playAnimation(clientPlayer, payload.animation(), payload.castSpeed());
-                }
+                }*/
             }
         });
     }

@@ -6,6 +6,7 @@ import com.ombremoon.spellbound.client.photon.converter.EffectData;
 import com.ombremoon.spellbound.common.DamageInstance;
 import com.ombremoon.spellbound.common.init.*;
 import com.ombremoon.spellbound.common.magic.SpellContext;
+import com.ombremoon.spellbound.common.magic.api.AnimatedSpell;
 import com.ombremoon.spellbound.common.magic.api.Imbuement;
 import com.ombremoon.spellbound.common.magic.api.ImbuementSpell;
 import com.ombremoon.spellbound.common.magic.api.SBAnimation;
@@ -13,6 +14,10 @@ import com.ombremoon.spellbound.common.magic.api.buff.BuffCategory;
 import com.ombremoon.spellbound.common.magic.api.buff.ModifierData;
 import com.ombremoon.spellbound.common.magic.api.buff.SkillBuff;
 import com.ombremoon.spellbound.common.magic.api.buff.SpellEventListener;
+import com.ombremoon.spellbound.common.magic.api.combat.AnimProperties;
+import com.ombremoon.spellbound.common.magic.api.combat.AnimationRuleSets;
+import com.ombremoon.spellbound.common.magic.api.combat.AttackMoveset;
+import com.ombremoon.spellbound.common.magic.api.combat.LifecycleDefinitions;
 import com.ombremoon.spellbound.common.world.DamageTranslation;
 import com.ombremoon.spellbound.common.world.sound.SpellboundSounds;
 import com.ombremoon.spellbound.main.CommonClass;
@@ -321,10 +326,30 @@ public class SmiteSpell extends ImbuementSpell {
         }
     }
 
+    public static final AnimProperties ATTACK1 = AnimProperties.withProperties()
+            .frameData(0, 1, 2, 5, 10)
+            .defineRules(AnimationRuleSets.ATTACK)
+            .lifecycle(LifecycleDefinitions.ATTACK);
+
+    public static final AnimProperties ATTACK2 = AnimProperties.withProperties()
+            .frameData(0, 1, 2, 3, 5)
+            .defineRules(AnimationRuleSets.ATTACK)
+            .lifecycle(LifecycleDefinitions.ATTACK);
+
+    public static final AnimProperties ATTACK3 = AnimProperties.withProperties()
+            .frameData(0, 1, 2, 22, 30)
+            .defineRules(AnimationRuleSets.ATTACK)
+            .lifecycle(LifecycleDefinitions.ATTACK);
+
     @Override
     protected Imbuement createImbuement(SpellContext context) {
         Imbuement smite = Imbuement.spellImbuement(this)
-                .addDamage(DamageInstance.of(SBDamageTypes.SB_GENERIC, 3F, EntityTypeTags.UNDEAD));
+                .addDamage(DamageInstance.of(SBDamageTypes.SB_GENERIC, 3F, EntityTypeTags.UNDEAD))
+                .addMoveset(AttackMoveset.createMoveset(
+                        new SBAnimation("simple_cast", SBAnimation.Type.CAST, true, true, ATTACK1),
+                        new SBAnimation("instant_cast", SBAnimation.Type.CAST, true, true, ATTACK2),
+                        new SBAnimation("self_buff", SBAnimation.Type.CAST, true, true, ATTACK3)
+                ));
         Imbuement blackBlade = Imbuement.spellImbuement(this)
                 .addDamage(DamageInstance.of(SBDamageTypes.SB_GENERIC, 3F))
                 .addGlint(BLACK_BLADE);

@@ -1,5 +1,7 @@
 package com.ombremoon.spellbound.util;
 
+import com.google.common.collect.Lists;
+import com.google.common.collect.Sets;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.ombremoon.spellbound.common.magic.acquisition.transfiguration.TransfigurationRitual;
@@ -18,6 +20,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Set;
 import java.util.function.Function;
 
 public class SerializationUtil {
@@ -55,6 +58,10 @@ public class SerializationUtil {
 
     public static <T> StreamCodec<RegistryFriendlyByteBuf, TagKey<T>> tagKeyStreamCodec(ResourceKey<? extends Registry<T>> registryKey) {
         return REGISTRY_RESOURCE_STREAM_CODEC.map(p_319559_ -> TagKey.create(registryKey, p_319559_), TagKey::location);
+    }
+
+    public static <T> Codec<Set<T>> setCodec(Codec<T> elementCodec) {
+        return Codec.list(elementCodec).xmap(Sets::newHashSet, Lists::newArrayList);
     }
 
     private static NonNullList<Ingredient> ingredientsFromNetwork(RegistryFriendlyByteBuf buffer) {
