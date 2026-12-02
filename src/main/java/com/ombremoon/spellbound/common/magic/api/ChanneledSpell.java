@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
@@ -62,6 +63,7 @@ public abstract class ChanneledSpell extends AnimatedSpell {
     @Override
     protected void onSpellStop(SpellContext context) {
         LivingEntity caster = context.getCaster();
+        Level level = context.getLevel();
         var handler = SpellUtil.getSpellHandler(caster);
         handler.setChargingOrChannelling(false);
         if (context.getCaster() instanceof Player player) {

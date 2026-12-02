@@ -10,28 +10,40 @@ import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-public record AnimProperties(FrameData data, RuleSet rules) {
+public record AnimProperties(List<FrameData> data, RuleSet rules, Optional<List<LifecycleDefinition>> lifecycle) {
     public static final Codec<AnimProperties> CODEC = RecordCodecBuilder.create(
             instance -> instance.group(
-                    FrameData.CODEC.fieldOf("data").forGetter(AnimProperties::data),
-                    RuleSet.CODEC.fieldOf("rules").forGetter(AnimProperties::rules)
+                    FrameData.CODEC.listOf().fieldOf("data").forGetter(AnimProperties::data),
+                    RuleSet.CODEC.fieldOf("rules").forGetter(AnimProperties::rules),
+                    LifecycleDefinition.CODEC.listOf().optionalFieldOf("lifecycle").forGetter(AnimProperties::lifecycle)
             ).apply(instance, AnimProperties::new)
     );
     public static final StreamCodec<FriendlyByteBuf, AnimProperties> STREAM_CODEC = StreamCodec.composite(
-            FrameData.STREAM_CODEC, AnimProperties::data,
+            FrameData.STREAM_CODEC.apply(ByteBufCodecs.list()), AnimProperties::data,
             RuleSet.STREAM_CODEC, AnimProperties::rules,
+            ByteBufCodecs.optional(LifecycleDefinition.STREAM_CODEC.apply(ByteBufCodecs.list())), AnimProperties::lifecycle,
             AnimProperties::new
     );
-    public static final AnimProperties EMPTY = new AnimProperties(FrameData.ZERO, new RuleSet(new ArrayList<>()));
+    public static final AnimProperties EMPTY = new AnimProperties(List.of(), new RuleSet(new ArrayList<>()), Optional.empty());
+    public static final AnimProperties DEFAULT = AnimProperties.withProperties()
+            .frameData(0, 1, 2, 3, Integer.MAX_VALUE)
+            .defineRules(AnimationRuleSets.ATTACK)
+            .lifecycle(LifecycleDefinitions.ATTACK);
 
     public static AnimProperties withProperties() {
-        return EMPTY;
+        return EMPTY.copy();
+    }
+
+    public AnimProperties frameData(int startTick, int anticipationTick, int preDelayTick, int attackTick, int recoveryTick, int endTick) {
+        List<FrameData> dataSet = new ArrayList<>(this.data);
+        dataSet.add(new FrameData(startTick, anticipationTick, preDelayTick, attackTick, recoveryTick, endTick));
+        return new AnimProperties(dataSet, this.rules, this.lifecycle);
     }
 
     public AnimProperties frameData(int startTick, int anticipationTick, int preDelayTick, int attackTick, int recoveryTick) {
-        FrameData data = new FrameData(startTick, anticipationTick, preDelayTick, attackTick, recoveryTick);
-        return new AnimProperties(data, this.rules);
+        return frameData(startTick, anticipationTick, preDelayTick, attackTick, recoveryTick, Integer.MAX_VALUE);
     }
 
     public AnimProperties frameData(int startTick, int anticipationTick, int attackTick, int recoveryTick) {
@@ -39,46 +51,38 @@ public record AnimProperties(FrameData data, RuleSet rules) {
     }
 
     public AnimProperties defineRules(RuleSetSupplier supplier) {
+        RuleSet rules = new RuleSet(new ArrayList<>());
         for (var entry : supplier.build()) {
-            this.defineRule(entry.rule(), entry.value(), entry.start(), entry.end());
+            rules.defineRule(this.data, entry);
         }
 
-        return this;
+        return new AnimProperties(this.data, rules, this.lifecycle);
     }
 
-    private AnimProperties defineRule(AnimationRule rule, boolean value, AnimationPhase start, AnimationPhase end) {
-        this.rules.defineRule(this.data, rule, value, start, end);
-        return this;
+    public AnimProperties lifecycle(LifecycleSupplier lifecycle) {
+        List<LifecycleDefinition> list = new ArrayList<>();
+        for (var entry : lifecycle.build()) {
+            for (FrameData data : this.data) {
+                int startTick = entry.start().getTick(data);
+                int endTick = entry.end().getTick(data);
+                list.add(new LifecycleDefinition(entry.lifecycle(), startTick, endTick));
+            }
+        }
+
+        return new AnimProperties(this.data, this.rules, Optional.of(list));
     }
 
-    public record FrameData(int startTick, int anticipationTick, int preDelayTick, int attackTick, int recoveryTick) {
-        public static final Codec<FrameData> CODEC = RecordCodecBuilder.create(
-                instance -> instance.group(
-                        Codec.INT.fieldOf("startTick").forGetter(FrameData::startTick),
-                        Codec.INT.fieldOf("anticipationTick").forGetter(FrameData::anticipationTick),
-                        Codec.INT.fieldOf("preDelayTick").forGetter(FrameData::preDelayTick),
-                        Codec.INT.fieldOf("attackTick").forGetter(FrameData::attackTick),
-                        Codec.INT.fieldOf("recoveryTick").forGetter(FrameData::recoveryTick)
-                ).apply(instance, FrameData::new)
-        );
-        public static final StreamCodec<ByteBuf, FrameData> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, FrameData::startTick,
-                ByteBufCodecs.VAR_INT, FrameData::anticipationTick,
-                ByteBufCodecs.VAR_INT, FrameData::preDelayTick,
-                ByteBufCodecs.VAR_INT, FrameData::attackTick,
-                ByteBufCodecs.VAR_INT, FrameData::recoveryTick,
-                FrameData::new
-        );
-        public static FrameData ZERO = new FrameData(0, 0, 0, 0, 0);
+    private AnimProperties copy() {
+        return new AnimProperties(this.data, this.rules, this.lifecycle);
     }
 
-    public record RuleDefinition(AnimationRule rule, boolean value, int startTick, int endTick) {
+    protected record RuleDefinition(AnimationRule rule, boolean value, int startTick, int endTick) {
         public static final Codec<RuleDefinition> CODEC = RecordCodecBuilder.create(
                 instance -> instance.group(
                         AnimationRule.CODEC.fieldOf("rule").forGetter(RuleDefinition::rule),
                         Codec.BOOL.fieldOf("value").forGetter(RuleDefinition::value),
                         Codec.INT.fieldOf("startTick").forGetter(RuleDefinition::startTick),
-                        Codec.INT.fieldOf("value").forGetter(RuleDefinition::endTick)
+                        Codec.INT.fieldOf("endTick").forGetter(RuleDefinition::endTick)
                 ).apply(instance, RuleDefinition::new)
         );
         public static final StreamCodec<FriendlyByteBuf, RuleDefinition> STREAM_CODEC = StreamCodec.composite(
@@ -89,12 +93,32 @@ public record AnimProperties(FrameData data, RuleSet rules) {
                 RuleDefinition::new
         );
 
-        public boolean withinTickRange(int tick) {
+        public boolean withinTickRange(float tick) {
             return tick >= this.startTick && tick <= this.endTick;
         }
     }
 
-    private record RuleSet(List<RuleDefinition> rules) {
+    protected record LifecycleDefinition(AnimationLifecycle lifecycle, int startTick, int endTick) {
+        public static final Codec<LifecycleDefinition> CODEC = RecordCodecBuilder.create(
+                instance -> instance.group(
+                        AnimationLifecycle.CODEC.fieldOf("lifecycle").forGetter(LifecycleDefinition::lifecycle),
+                        Codec.INT.fieldOf("startTick").forGetter(LifecycleDefinition::startTick),
+                        Codec.INT.fieldOf("endTick").forGetter(LifecycleDefinition::endTick)
+                ).apply(instance, LifecycleDefinition::new)
+        );
+        public static final StreamCodec<FriendlyByteBuf, LifecycleDefinition> STREAM_CODEC = StreamCodec.composite(
+                NeoForgeStreamCodecs.enumCodec(AnimationLifecycle.class), LifecycleDefinition::lifecycle,
+                ByteBufCodecs.VAR_INT, LifecycleDefinition::startTick,
+                ByteBufCodecs.VAR_INT, LifecycleDefinition::endTick,
+                LifecycleDefinition::new
+        );
+
+        public boolean withinTickRange(float tick) {
+            return tick >= this.startTick && tick <= this.endTick;
+        }
+    }
+
+    protected record RuleSet(List<RuleDefinition> rules) {
         public static final Codec<RuleSet> CODEC = RecordCodecBuilder.create(
                 instance -> instance.group(
                         RuleDefinition.CODEC.listOf().fieldOf("rules").forGetter(RuleSet::rules)
@@ -105,10 +129,12 @@ public record AnimProperties(FrameData data, RuleSet rules) {
                 RuleSet::new
         );
 
-        private void defineRule(FrameData data, AnimationRule rule, boolean value, AnimationPhase start, AnimationPhase end) {
-            int startTick = start.getTick(data);
-            int endTick = end.getTick(data);
-            this.rules.add(new RuleDefinition(rule, value, startTick, endTick));
+        private void defineRule(List<FrameData> dataSet, RuleSetSupplier.RuleEntry entry) {
+            for (FrameData data : dataSet) {
+                int startTick = entry.getStartTick(data);
+                int endTick = entry.getEndTick(data);
+                this.rules.add(new RuleDefinition(entry.rule(), entry.value(), startTick, endTick));
+            }
         }
     }
 }

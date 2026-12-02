@@ -13,6 +13,10 @@ public record AttackMoveset(List<SBAnimation> animations) {
             ).apply(instance, AttackMoveset::new)
     );
 
+    public static AttackMoveset createMoveset(SBAnimation... animations) {
+        return new AttackMoveset(List.of(animations));
+    }
+
     public boolean isEmpty() {
         return this.animations.isEmpty();
     }

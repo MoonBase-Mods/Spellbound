@@ -3,7 +3,7 @@ package com.ombremoon.spellbound.common.magic.api.combat;
 import net.minecraft.util.StringRepresentable;
 
 public enum AnimationRule implements StringRepresentable {
-    CAN_PERFORM_ACTION("can_perform_action", false),
+    CAN_PERFORM_ACTION("can_perform_action", true),
     SPELL_CAST("spell_cast", true),
     CAN_ATTACK("can_attack", true),
     CAN_MOVE("can_move", true),
