@@ -53,7 +53,6 @@ public interface SBPaintingVariants {
     ResourceKey<PaintingVariant> MONDADLER = create("mondadler");
     ResourceKey<PaintingVariant> LOST_HOME = create("lost_home");
     ResourceKey<PaintingVariant> MOUNTAIN_TOP = create("mountain_top");
-    ResourceKey<PaintingVariant> PEAK = create("peak");
     ResourceKey<PaintingVariant> REMNANT = create("remnant");
     ResourceKey<PaintingVariant> ROOM = create("room");
     ResourceKey<PaintingVariant> UNKNOWN_SKY = create("unknown_sky");
@@ -99,7 +98,6 @@ public interface SBPaintingVariants {
         register(context,MONDADLER, 3,2);
         register(context,LOST_HOME, 2, 1);
         register(context,MOUNTAIN_TOP,2,1);
-        register(context,PEAK, 1, 1);
         register(context, REMNANT, 1, 2);
         register(context,ROOM, 2,1);
         register(context,UNKNOWN_SKY, 2, 1);

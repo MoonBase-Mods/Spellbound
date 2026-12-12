@@ -1,3 +1,0 @@
-1 = empty/very low state    (0-10)
-2-11 = 8 stacks + 2 for "almost there"
-12-15 = activation status, loop animation
