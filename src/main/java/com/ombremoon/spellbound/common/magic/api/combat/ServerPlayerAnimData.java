@@ -12,10 +12,6 @@ public class ServerPlayerAnimData extends PlayerAnimData {
         super(player);
     }
 
-    public Player getPlayer() {
-        return this.player;
-    }
-
     @Override
     public void tick() {
         if (this.isActive()) {

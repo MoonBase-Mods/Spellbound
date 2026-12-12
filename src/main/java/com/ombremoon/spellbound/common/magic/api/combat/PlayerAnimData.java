@@ -106,4 +106,8 @@ public abstract class PlayerAnimData implements AnimData {
     public boolean isActive() {
         return this.currentAnimation != null && this.animationActive;
     }
+
+    public Player getPlayer() {
+        return this.player;
+    }
 }

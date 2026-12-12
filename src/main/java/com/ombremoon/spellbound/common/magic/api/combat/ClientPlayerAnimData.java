@@ -18,10 +18,6 @@ public class ClientPlayerAnimData extends PlayerAnimData {
         super(player);
     }
 
-    public Player getPlayer() {
-        return this.player;
-    }
-
     @Override
     public void tick() {
         if (this.currentAnimation != null && this.animationActive) {
