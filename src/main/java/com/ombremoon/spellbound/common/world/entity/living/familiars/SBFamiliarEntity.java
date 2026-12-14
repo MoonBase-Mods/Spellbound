@@ -232,6 +232,7 @@ public abstract class SBFamiliarEntity extends SBLivingEntity {
                 var handler = SpellUtil.getFamiliarHandler(summoner);
                 handler.awardBond(handler.getSelectedFamiliar(), calculateHurtXP(f));
             }
+
             if (entity instanceof LivingEntity livingEntity) {
                 var effectManager = SpellUtil.getSpellEffects(livingEntity);
                 BuildUpEffect effect = effectManager.getEffectFromDamageType(damagesource.typeHolder().getKey());
@@ -239,6 +240,7 @@ public abstract class SBFamiliarEntity extends SBLivingEntity {
                 if (effect != null)
                     effectManager.incrementBuildEffects(this, effect, f);
             }
+
             float f1 = this.getKnockback(entity, damagesource);
             if (f1 > 0.0F && entity instanceof LivingEntity) {
                 LivingEntity livingentity = (LivingEntity)entity;

@@ -179,6 +179,10 @@ public abstract class SpellProjectile<T extends AbstractSpell> extends Projectil
     }
 
     @Override
+    public void setRemainingFireTicks(int remainingFireTicks) {
+    }
+
+    @Override
     public boolean isSpellCast() {
         return this.isSpellCast;
     }

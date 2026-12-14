@@ -145,16 +145,16 @@ public class SBSkills {
 
     //Icy Shell
     public static final Holder<Skill> ICY_SHELL = registerRadialSkill("icy_shell");
-    public static final Holder<Skill> EXTENDED_BARRIER = registerRadialSkill("extended_barrier", 0, 25, preReqs(ICY_SHELL));
-    public static final Holder<Skill> RIME_FORTIFICATION = registerRadialSkill("rime_fortification", 0, 50, preReqs(EXTENDED_BARRIER));
+    public static final Holder<Skill> EXTENDED_BARRIER = registerSkill("extended_barrier", 0, 25, preReqs(ICY_SHELL));
+    public static final Holder<Skill> RIME_FORTIFICATION = registerSkill("rime_fortification", 0, 50, preReqs(EXTENDED_BARRIER));
     public static final Holder<Skill> FROST_TRAP = registerSkill("frost_trap", 0, 75, preReqs(RIME_FORTIFICATION));
     public static final Holder<Skill> SHATTERING_SHELL = registerSkill("shattering_shell", 0, 100, preReqs(FROST_TRAP));
     public static final Holder<Skill> COLD_SHROUD = registerSkill("cold_shroud", 0, 125, preReqs(SHATTERING_SHELL));
-    public static final Holder<Skill> CRYSTAL_BASTION = registerSkill("crystal_bastion", 0, 25, preReqs(COLD_SHROUD));
-    public static final Holder<Skill> HOT_AND_COLD = registerRadialSkill("hot_and_cold", 0, 150, preReqs(CRYSTAL_BASTION));
-    public static final Holder<Skill> DISPLAY_CASE = registerSkill("display_case", 0, 175, preReqs(HOT_AND_COLD));
+    public static final Holder<Skill> CRYSTAL_BASTION = registerRadialSkill("crystal_bastion", 0, 25, preReqs(COLD_SHROUD));
+    public static final Holder<Skill> HOT_AND_COLD = registerSkill("hot_and_cold", 0, 150, preReqs(CRYSTAL_BASTION));
+    public static final Holder<Skill> DISPLAY_CASE = registerRadialSkill("display_case", 0, 175, preReqs(HOT_AND_COLD));
     public static final Holder<Skill> BRITTLE_SHELL = registerSkill("brittle_shell", 0, 200, preReqs(DISPLAY_CASE));
-    public static final Holder<Skill> SHATTER_STEP = registerSkill("shatter_step", 0, 225, preReqs(BRITTLE_SHELL));
+    public static final Holder<Skill> SHATTER_STEP = registerRadialSkill("shatter_step", 0, 225, preReqs(BRITTLE_SHELL));
 
     //Shattering Crystal
     public static final Holder<Skill> SHATTERING_CRYSTAL = registerSkill("shattering_crystal");

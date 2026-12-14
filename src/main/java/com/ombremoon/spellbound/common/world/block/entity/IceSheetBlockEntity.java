@@ -92,7 +92,7 @@ public class IceSheetBlockEntity extends BlockEntity implements FXEmitter {
                         effects.incrementBuildEffects(player, BuildUpEffect.FROST, spell.potency(5));
                     }
 
-                    if (SpellUtil.IS_ALLIED.test(livingEntity, player) && context.hasSkill(SBSkills.SNOW_BOOTS)) {
+                    if (spell.isAllied(livingEntity) && context.hasSkill(SBSkills.SNOW_BOOTS)) {
                         spell.addSkillBuff(
                                 livingEntity,
                                 SBSkills.SNOW_BOOTS,

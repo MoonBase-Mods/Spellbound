@@ -131,8 +131,8 @@ public class SmiteSpell extends ImbuementSpell {
                 SkillTooltip.MAX_STACKS.tooltip(5),
                 SkillTooltip.EFFECT_DURATION.tooltip(200),
                 SkillTooltip.CHOICE.tooltip(),
-                SkillTooltip.LEVEL_REQ.tooltip(5),
-                SkillTooltip.NO_BOSS_EFFECT.tooltip());
+                SkillTooltip.NO_BOSS_EFFECT.tooltip(),
+                SkillTooltip.LEVEL_REQ.tooltip(5));
     }
 
     @Override
@@ -290,10 +290,10 @@ public class SmiteSpell extends ImbuementSpell {
                 boolean flag = false;
                 for (LivingEntity entity : entities) {
                     if (!this.isChoice(SBSkills.BLACK_BLADE)) {
-                        if (this.getAttackPredicate().test(entity) && entity.getType().is(EntityTypeTags.UNDEAD)) {
+                        if (this.canAttack(entity) && entity.getType().is(EntityTypeTags.UNDEAD)) {
                             this.hurt(entity, SBDamageTypes.HOLY, 3F);
                             flag = true;
-                        } else if (this.getAllyPredicate().test(entity) && !entity.is(caster)) {
+                        } else if (this.isAllied(entity) && !entity.is(caster)) {
                             this.heal(entity, 3F);
                         }
                     } else {

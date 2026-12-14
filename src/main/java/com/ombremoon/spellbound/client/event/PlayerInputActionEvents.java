@@ -17,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -60,6 +61,7 @@ public class PlayerInputActionEvents {
                 PlayerAttackController controller = handler.getAttackController();
                 if (controller.canExecuteAttack()) {
                     PayloadHandler.playerAttack();
+                    player.swing(InteractionHand.MAIN_HAND);
                     player.resetAttackStrengthTicker();
                     //lock hotkeys
                 }

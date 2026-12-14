@@ -114,11 +114,13 @@ public class ClientEvents {
         event.registerEntityRenderer(SBEntities.TEST_DUMMY.get(), GenericLivingEntityRenderer::new);
 
         event.registerEntityRenderer(SBEntities.FIREBALL.get(), VFXProjectileRenderer::new);
+        event.registerEntityRenderer(SBEntities.FIRE_RING.get(), VFXSpellRenderer::new);
         event.registerEntityRenderer(SBEntities.SOLAR_RAY.get(), SolarRayRenderer::new);
         event.registerEntityRenderer(SBEntities.ICE_BOLT.get(), EmissiveSpellProjectileRenderer::new);
         event.registerEntityRenderer(SBEntities.SHATTERING_CRYSTAL.get(), ShatteringCrystalRenderer::new);
         event.registerEntityRenderer(SBEntities.ICE_MIST.get(), EmissiveOutlineSpellRenderer::new);
         event.registerEntityRenderer(SBEntities.STORMSTRIKE_BOLT.get(), StormstrikeBoltRenderer::new);
+        event.registerEntityRenderer(SBEntities.ELECTRIC_ORB.get(), VFXProjectileRenderer::new);
         event.registerEntityRenderer(SBEntities.STORM_RIFT.get(), StormRiftRenderer::new);
         event.registerEntityRenderer(SBEntities.STORM_CLOUD.get(), StormCloudRenderer::new);
         event.registerEntityRenderer(SBEntities.STORM_BOLT.get(), StormBoltRenderer::new);

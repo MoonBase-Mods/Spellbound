@@ -2,8 +2,12 @@ package com.ombremoon.spellbound.common.magic.api.combat;
 
 import com.ombremoon.spellbound.common.magic.api.Imbuement;
 import com.ombremoon.spellbound.common.magic.api.SBAnimation;
+import com.ombremoon.spellbound.common.magic.api.buff.SpellEventListener;
+import com.ombremoon.spellbound.common.magic.api.events.PlayerAttackEvent;
 import com.ombremoon.spellbound.util.Loggable;
+import com.ombremoon.spellbound.util.SpellUtil;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
 import java.util.Optional;
 

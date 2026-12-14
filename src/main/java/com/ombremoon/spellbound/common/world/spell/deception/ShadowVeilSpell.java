@@ -5,17 +5,13 @@ import com.ombremoon.spellbound.common.init.*;
 import com.ombremoon.spellbound.common.magic.SpellContext;
 import com.ombremoon.spellbound.common.magic.api.AnimatedSpell;
 import com.ombremoon.spellbound.common.magic.api.buff.BuffCategory;
-import com.ombremoon.spellbound.common.magic.api.buff.ModifierData;
 import com.ombremoon.spellbound.common.magic.api.buff.SkillBuff;
 import com.ombremoon.spellbound.common.magic.api.buff.SpellEventListener;
-import com.ombremoon.spellbound.common.magic.api.events.DealtDamageEvent;
 import com.ombremoon.spellbound.common.magic.sync.SpellDataKey;
 import com.ombremoon.spellbound.common.magic.sync.SyncedSpellData;
 import com.ombremoon.spellbound.common.world.entity.spell.ShadowVeil;
 import com.ombremoon.spellbound.main.CommonClass;
 import com.ombremoon.spellbound.util.SpellUtil;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -24,21 +20,22 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class ShadowVeilSpell extends AnimatedSpell {
     private static final ResourceLocation INVISIBILITY_EFFECT = CommonClass.customLocation("shadow_veil_invisibility");
     private static final ResourceLocation CLOUDED_SENSES = CommonClass.customLocation("clouded_senses");
     private static final SpellDataKey<Integer> VEIL_ID = SyncedSpellData.registerDataKey(ShadowVeilSpell.class, SBDataTypes.INT.get());
+    private static final List<SoundEvent> MOB_SOUNDS = List.of(
+            SoundEvents.CREEPER_PRIMED,
+            SoundEvents.SKELETON_AMBIENT,
+            SoundEvents.ZOMBIE_AMBIENT,
+            SoundEvents.SPIDER_AMBIENT
+    );
     private Vec3 mistPos = null;
     private int soundRate = 0;
 
@@ -99,7 +96,7 @@ public class ShadowVeilSpell extends AnimatedSpell {
             if (this.mistPos == null) {
                 this.mistPos = this.getSpawnVec();
                 if (this.mistPos == null)
-                    this.mistPos = caster.position()/*.relative(Direction.DOWN, 0.5)*/;
+                    this.mistPos = caster.position();
             }
 
             this.summonEntity(context, SBEntities.SHADOW_VEIL.get(), this.mistPos, veil -> {
@@ -121,7 +118,7 @@ public class ShadowVeilSpell extends AnimatedSpell {
             if (veil == null)
                 return;
 
-            for (int i : veil.getVeilAttendees()) {
+            for (int i : veil.getEntitiesInVeil()) {
                 Entity entity = level.getEntity(i);
                 if (entity instanceof LivingEntity living) {
                     this.removeVeilEffects(context, living);
@@ -138,9 +135,8 @@ public class ShadowVeilSpell extends AnimatedSpell {
     }
 
     public void addVeilEffects(SpellContext context, LivingEntity entity) {
-        LivingEntity caster = context.getCaster();
         var targetHandler = SpellUtil.getSpellHandler(entity);
-        if (SpellUtil.CAN_ATTACK_ENTITY.test(caster, entity)) {
+        if (this.canAttack(entity)) {
             this.addSkillBuff(
                     entity,
                     SBSkills.SHADOW_VEIL,
@@ -174,7 +170,7 @@ public class ShadowVeilSpell extends AnimatedSpell {
                         new MobEffectInstance(SBEffects.OBFUSCATED, -1)
                 );
             }
-        } else if (SpellUtil.IS_ALLIED.test(caster, entity) && context.hasSkill(SBSkills.DEEP_NIGHT) && !targetHandler.isInvisible()) {
+        } else if (this.isAllied(entity) && context.hasSkill(SBSkills.DEEP_NIGHT) && !targetHandler.isInvisible()) {
             this.addSkillBuff(
                     entity,
                     SBSkills.DEEP_NIGHT,
@@ -186,9 +182,9 @@ public class ShadowVeilSpell extends AnimatedSpell {
         }
     }
 
-    public void tickVeilEffects(SpellContext context, LivingEntity entity, ShadowVeil veil) {
-        LivingEntity caster = context.getCaster();
-        if (SpellUtil.IS_ALLIED.test(caster, entity) && context.hasSkill(SBSkills.IN_THE_SHADOWS) && !context.hasSkill(SBSkills.DEEP_NIGHT) && tickCount % 60 == 0) {
+    public void tickVeilEffects(SpellContext context, LivingEntity entity) {
+        var handler = SpellUtil.getSpellHandler(entity);
+        if (this.isAllied(entity) && context.hasSkill(SBSkills.IN_THE_SHADOWS) && !handler.isInvisible() && !context.hasSkill(SBSkills.DEEP_NIGHT) && tickCount % 60 == 0) {
             this.addSkillBuff(
                     entity,
                     SBSkills.IN_THE_SHADOWS,
@@ -197,19 +193,27 @@ public class ShadowVeilSpell extends AnimatedSpell {
                     SkillBuff.MOB_EFFECT,
                     new MobEffectInstance(SBEffects.MAGI_INVISIBILITY, 40, 0, false, false)
             );
+        } else if (this.canAttack(entity) && context.hasSkill(SBSkills.DECEPTIVE_ECHOES) && entity.tickCount % (entity.getRandom().nextInt(60) + 40) == 0) {
+            this.playRandomMobSound(entity);
         }
     }
 
     public void removeVeilEffects(SpellContext context, LivingEntity entity) {
-        LivingEntity caster = context.getCaster();
-        if (SpellUtil.CAN_ATTACK_ENTITY.test(caster, entity)) {
+        if (this.canAttack(entity)) {
             this.removeSkillBuff(entity, SBSkills.SHADOW_VEIL);
             this.removeSkillBuff(entity, SBSkills.CLOUDED_SENSES);
             this.removeSkillBuff(entity, SBSkills.HIDDEN_WOUNDS);
-        } else if (SpellUtil.IS_ALLIED.test(caster, entity)) {
+        } else if (this.isAllied(entity)) {
             this.removeSkillBuff(entity, SBSkills.IN_THE_SHADOWS);
             this.removeSkillBuff(entity, SBSkills.DEEP_NIGHT);
         }
+    }
+
+    private void playRandomMobSound(LivingEntity target) {
+        if (!(target instanceof Player player))
+            return;
+
+        player.playNotifySound(MOB_SOUNDS.get(player.getRandom().nextInt(MOB_SOUNDS.size())), SoundSource.HOSTILE, 1.0F, (player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.2F + 1.0F);
     }
 
     public void setVeil(ShadowVeil veil) {

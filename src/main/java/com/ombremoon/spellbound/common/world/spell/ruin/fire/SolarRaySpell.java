@@ -296,7 +296,7 @@ public class SolarRaySpell extends ChanneledSpell {
                         var handler = SpellUtil.getSpellHandler(caster);
                         SolarRaySpell spell = handler.getSpell(SBSpells.SOLAR_RAY.get());
                         if (spell != null) {
-                            boolean isAllied = SpellUtil.IS_ALLIED.test(caster, livingEntity);
+                            boolean isAllied = spell.isAllied(livingEntity);
                             if (skills.hasSkill(SBSkills.HEALING_LIGHT) && isAllied) {
                                 spell.heal(livingEntity, 2);
                             } else if (!isAllied) {

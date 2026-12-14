@@ -37,7 +37,7 @@ public class SpellTomeItem extends Item {
 
         if (!level.isClientSide) {
             AbstractSpell spell = spellType.createSpell();
-            if (spell.inTestingPhase())
+            if (spell.inTestingPhase() && !CommonClass.isDevEnv())
                 return InteractionResultHolder.fail(itemStack);
 
             var handler = SpellUtil.getSpellHandler(player);

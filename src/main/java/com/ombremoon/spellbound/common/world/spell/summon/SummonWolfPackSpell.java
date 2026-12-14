@@ -92,9 +92,9 @@ public class SummonWolfPackSpell extends SummonSpell implements RadialSpell, Cha
                 SkillTooltip.ATTRIBUTE.tooltip(new ModifierData(Attributes.SAFE_FALL_DISTANCE, new AttributeModifier(LONE_WOLF_FALL, 2, AttributeModifier.Operation.ADD_VALUE))),
                 SkillTooltip.BLEED_BUILD_UP.tooltip(this.getModifiedDamage(3) + potency(3F)),
                 SkillTooltip.POTENCY_SCALING.tooltip(),
-                SkillTooltip.CATALYST.tooltip(SBItems.SOUL_SHARD.get()),
                 SkillTooltip.CHOICE.tooltip(),
-                SkillTooltip.BODY_IMBUEMENT.tooltip());
+                SkillTooltip.BODY_IMBUEMENT.tooltip(),
+                SkillTooltip.CATALYST.tooltip(SBItems.SOUL_SHARD.get()));
         this.addSkillDetails(SBSkills.FENRIR,
                 SkillTooltip.CHOICE.tooltip());
     }

@@ -12,6 +12,7 @@ import com.ombremoon.spellbound.client.photon.converter.EffectData;
 import com.ombremoon.spellbound.client.renderer.layer.GenericSpellLayer;
 import com.ombremoon.spellbound.client.renderer.layer.SpellLayerModel;
 import com.ombremoon.spellbound.client.renderer.layer.SpellLayerRenderer;
+import com.ombremoon.spellbound.common.DamageInstance;
 import com.ombremoon.spellbound.common.events.EventFactory;
 import com.ombremoon.spellbound.common.init.*;
 import com.ombremoon.spellbound.common.magic.*;
@@ -22,6 +23,7 @@ import com.ombremoon.spellbound.common.magic.skills.SkillProvider;
 import com.ombremoon.spellbound.common.magic.sync.SpellDataHolder;
 import com.ombremoon.spellbound.common.magic.sync.SpellDataKey;
 import com.ombremoon.spellbound.common.magic.sync.SyncedSpellData;
+import com.ombremoon.spellbound.common.world.SpellDamageSource;
 import com.ombremoon.spellbound.common.world.effect.SBEffect;
 import com.ombremoon.spellbound.common.world.entity.ISpellEntity;
 import com.ombremoon.spellbound.common.world.item.MageArmorItem;
@@ -123,6 +125,7 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
     private final int updateInterval;
     protected final SyncedSpellData spellData;
     private final EffectCache effectCache = new EffectCache();
+    private final List<DamageInstance> extraDamage = new ArrayList<>();
     private Level level;
     private LivingEntity caster;
     private BlockPos blockPos;
@@ -233,6 +236,10 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
 
     public float getBaseDamage() {
         return this.baseDamage;
+    }
+
+    public void addDamageInstance(DamageInstance damage) {
+        this.extraDamage.add(damage);
     }
 
     public float getCastChance() {
@@ -525,7 +532,7 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
     }
 
     /**
-     * Triggers the spells to start ticking.
+     * Triggers the spell to start ticking.
      */
     private void startSpell() {
         this.init = false;
@@ -535,7 +542,7 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
     }
 
     /**
-     * Ends the spells. Can be called to end the spells early.
+     * Ends the spell. Can be called to end the spell early.
      */
     public final void endSpell() {
         this.onSpellStop(this.context);
@@ -548,7 +555,7 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
     }
 
     /**
-     * Called every tick while a spells is active.
+     * Called every tick while a spell is active.
      * @param context The spells context
      */
     protected void onSpellTick(SpellContext context) {
@@ -556,13 +563,13 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
     }
 
     /**
-     * Called when a spells starts.
+     * Called when a spell starts.
      * @param context The spells context
      */
     protected abstract void onSpellStart(SpellContext context);
 
     /**
-     * Called when a spells is recast.
+     * Called when a spell is recast.
      * @param context The spells context
      */
     protected void onSpellRecast(SpellContext context) {
@@ -570,7 +577,7 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
     }
 
     /**
-     * Called when a spells ends.
+     * Called when a spell ends.
      * @param context The spells context
      */
     protected abstract void onSpellStop(SpellContext context);
@@ -615,7 +622,7 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
     }
 
     /**
-     * Called when spells data is synced from the server to the client
+     * Called when spell data is synced from the server to the client
      * @param newData The list of data values being synced
      */
     @Override
@@ -623,7 +630,7 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
     }
 
     /**
-     * Called when spells data is synced from the server to the client
+     * Called when spell data is synced from the server to the client
      * @param dataKey The specific spells data key being synced
      */
     @Override
@@ -631,11 +638,11 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
     }
 
     /**
-     * Returns the skill choice for the spells if the spells is a {@link RadialSpell}.
+     * Returns the skill choice for the spell if the spell is a {@link RadialSpell}.
      * Specifically returns the choice at the start of casting, unlike {@link SpellContext#isChoice(Skill)}
      * which can change throughout the spell's duration
      * @param skill The skill to check the choice of
-     * @return Whether the skill is the spells choice or not
+     * @return Whether the skill is the spell choice or not
      */
     public boolean isChoice(Skill skill) {
         return skill.equals(this.choice);
@@ -761,7 +768,12 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
             return false;
 
         float damageAfterResistance = this.getDamageAfterResistances(ownerEntity, targetEntity, damageType, hurtAmount);
-        boolean flag = targetEntity.hurt(SpellUtil.spellDamageSource(ownerEntity.level(), damageType, this, ownerEntity, attackEntity), damageAfterResistance);
+        SpellDamageSource source = SpellUtil.spellDamageSource(ownerEntity.level(), damageType, this, ownerEntity, attackEntity);
+        for (DamageInstance instance : this.extraDamage) {
+            source.addDamageInstance(instance);
+        }
+
+        boolean flag = targetEntity.hurt(source, damageAfterResistance);
         if (flag && !ownerEntity.level().isClientSide) {
             targetEntity.setLastHurtByMob(attackEntity instanceof LivingEntity livingEntity ? livingEntity : ownerEntity);
             ownerEntity.setLastHurtMob(targetEntity);
@@ -814,7 +826,7 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
     }
 
     /**
-     * Hurts the entity entity by the pre-defined base damage of the spell. The damage type is determined by the sub-path of the spell.
+     * Hurts the entity by the pre-defined base damage of the spell. The damage type is determined by the sub-path of the spell.
      * @param targetEntity The hurt entity
      * @return Whether the entity takes damage or not
      */
@@ -873,16 +885,28 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
         return amount * xpModifier * (1.0F + HURT_XP_MODIFIER * (this.getManaCost() / this.manaCost));
     }
 
-    protected Predicate<LivingEntity> getAttackPredicate() {
+    public boolean isAllied(Entity entity) {
+        return entity != null && entity.isAlive() && SpellUtil.IS_ALLIED.test(entity, this.caster);
+    }
+
+    public boolean canAttack(LivingEntity entity) {
+        return entity != null && entity.isAlive() && SpellUtil.CAN_ATTACK_ENTITY.test(this.caster, entity);
+    }
+
+    private Predicate<LivingEntity> getAttackPredicate() {
         return livingEntity -> SpellUtil.CAN_ATTACK_ENTITY.test(this.caster, livingEntity);
     }
 
-    protected Predicate<LivingEntity> getAllyPredicate() {
+    private Predicate<LivingEntity> getAllyPredicate() {
         return livingEntity -> SpellUtil.IS_ALLIED.test(livingEntity, this.caster);
     }
 
     protected List<LivingEntity> getNearbyEntities(Entity source, double range, Predicate<LivingEntity> exclusiveTo) {
         return this.level.getEntitiesOfClass(LivingEntity.class, this.getInflatedBB(source, range), exclusiveTo);
+    }
+
+    protected List<LivingEntity> getNearbyEntities(Entity source, double range) {
+        return this.getNearbyEntities(source, range, livingEntity -> true);
     }
 
     protected List<LivingEntity> getNearbyEntities(double range, Predicate<LivingEntity> exclusiveTo) {
@@ -1092,6 +1116,14 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
 
     public <T extends SpellEvent> void addEventBuff(LivingEntity livingEntity, Holder<Skill> skill, BuffCategory category, SpellEventListener.IEvent<T> event, ResourceLocation location, Consumer<T> consumer) {
         this.addEventBuff(livingEntity, skill, category, event, location, consumer, -1);
+    }
+
+    public <T extends SpellEvent> void addEventBuff(LivingEntity livingEntity, Holder<Skill> skill, BuffCategory category, SpellEventListener.IEvent<T> event, Consumer<T> consumer, int duration) {
+        this.addEventBuff(livingEntity, skill, category, event, skill.value().location(), consumer, duration);
+    }
+
+    public <T extends SpellEvent> void addEventBuff(LivingEntity livingEntity, Holder<Skill> skill, BuffCategory category, SpellEventListener.IEvent<T> event, Consumer<T> consumer) {
+        this.addEventBuff(livingEntity, skill, category, event, consumer, -1);
     }
 
     @SafeVarargs
@@ -1478,9 +1510,31 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
         return this.shouldRender(this.context) && !this.isSoftCast;
     }
 
+    public Vec3 findTeleportLocation(Level level, LivingEntity entity, Entity target) {
+        return findTeleportLocation(level, entity, target.blockPosition(), target.position());
+    }
+
     public Vec3 findTeleportLocation(Level level, LivingEntity entity, float maxDistance) {
+        return findTeleportLocation(level, entity, maxDistance, false);
+    }
+
+    /**
+     * @param passThroughBlocks Whether the target ray should continue to maxDistance instead of stopping at a block
+     */
+    public Vec3 findTeleportLocation(Level level, LivingEntity entity, float maxDistance, boolean passThroughBlocks) {
         BlockHitResult result = this.getTargetBlock(maxDistance);
-        return findTeleportLocation(level, entity, result.getBlockPos(), result.getLocation());
+        BlockPos pos = result.getBlockPos();
+        Vec3 location = result.getLocation();
+        if (passThroughBlocks) {
+            Vec3 phaseLocation = entity.getEyePosition(1.0F).add(entity.getViewVector(1.0F).scale(maxDistance));
+            BlockPos phasePos = BlockPos.containing(phaseLocation);
+            if (level.getBlockState(phasePos).isAir()) {
+                location = phaseLocation;
+                pos = phasePos;
+            }
+        }
+
+        return findTeleportLocation(level, entity, pos, location);
     }
 
     private Vec3 findTeleportLocation(Level level, LivingEntity entity, BlockPos pos, Vec3 vec3) {
@@ -1490,13 +1544,13 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
         BlockHitResult result = level.clip(new ClipContext(Vec3.atBottomCenterOf(pos).add(0, 3, 0), Vec3.atBottomCenterOf(pos), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
         double ledgeY = result.getLocation().y;
         boolean isAir = level.getBlockState(BlockPos.containing(pos.getX(), ledgeY, pos.getZ()).above()).isAir();
-        boolean isMiss = level.clip(new ClipContext(bbImpact, bbImpact.add(0, ledgeY - pos.getY(), 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity)).getType() == HitResult.Type.MISS;
+        boolean isMiss = level.clip(new ClipContext(bbImpact, bbImpact.add(0, ledgeY - pos.getY(), 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, /*passThroughEntity ? CollisionContext.empty() : CollisionContext.of(entity)*/entity)).getType() == HitResult.Type.MISS;
 
         if (isAir && isMiss && Math.abs(ledgeY - pos.getY()) <= 3) {
             return new Vec3(pos.getX() + .5, ledgeY + 0.001, pos.getZ() + .5);
         }
 
-        HitResult teleportResult = level.clip(new ClipContext(bbImpact, bbImpact.add(0, -entity.getBbHeight(), 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity));
+        HitResult teleportResult = level.clip(new ClipContext(bbImpact, bbImpact.add(0, -entity.getBbHeight(), 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, /*passThroughEntity ? CollisionContext.empty() : CollisionContext.of(entity)*/entity));
         return teleportResult.getLocation().add(0, 0.001, 0);
     }
 
@@ -2102,5 +2156,3 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
         INSTANT, CHANNEL
     }
 }
-
-

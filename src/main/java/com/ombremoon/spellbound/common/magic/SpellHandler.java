@@ -22,6 +22,7 @@ import com.ombremoon.spellbound.main.ConfigHandler;
 import com.ombremoon.spellbound.main.Constants;
 import com.ombremoon.spellbound.main.Keys;
 import com.ombremoon.spellbound.networking.PayloadHandler;
+import com.ombremoon.spellbound.util.EntityUtil;
 import com.ombremoon.spellbound.util.Loggable;
 import com.ombremoon.spellbound.util.SpellUtil;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -43,6 +44,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -814,15 +816,7 @@ public class SpellHandler implements INBTSerializable<CompoundTag>, Loggable {
         Entity entity = source.getDirectEntity();
         boolean parrySuccess = false;
         if (entity instanceof Projectile projectile && Math.abs(this.parryTick - caster.level().getGameTime()) < 8) {
-            projectile.setOwner(caster);
-            projectile.setData(SBData.DEFLECTED, true);
-
-            double factor = -1;
-            if (projectile instanceof AbstractArrow) {
-                factor = 5;
-            }
-
-            projectile.setDeltaMovement(projectile.getDeltaMovement().scale(factor));
+            EntityUtil.reflectProjectile(this.caster, projectile);
             parrySuccess = true;
         }
 

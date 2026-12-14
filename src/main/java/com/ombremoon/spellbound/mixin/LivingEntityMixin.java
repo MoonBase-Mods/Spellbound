@@ -1,11 +1,15 @@
 package com.ombremoon.spellbound.mixin;
 
 import com.ombremoon.spellbound.common.events.EventFactory;
+import com.ombremoon.spellbound.common.events.custom.PlayerSwingEvent;
 import com.ombremoon.spellbound.common.init.*;
+import com.ombremoon.spellbound.common.magic.api.buff.SpellEventListener;
+import com.ombremoon.spellbound.common.magic.api.events.EffectAppliedEvent;
+import com.ombremoon.spellbound.common.magic.api.events.SwingEvent;
 import com.ombremoon.spellbound.util.SpellUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -14,7 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -111,6 +115,13 @@ public abstract class LivingEntityMixin {
                 vec31 = new Vec3(vec31.x, 0.0, vec31.z).normalize();
                 cir.setReturnValue(vec31.dot(vec3) < 0.0);
             }
+        }
+    }
+
+    @Inject(method = "swing(Lnet/minecraft/world/InteractionHand;)V", at = @At("HEAD"))
+    private void onSwingEvent(InteractionHand hand, CallbackInfo ci) {
+        if (spellbound$self() instanceof Player player) {
+            SpellUtil.getSpellHandler(player).getListener().fireEvent(SpellEventListener.Events.PLAYER_SWING, new SwingEvent(player, new PlayerSwingEvent(player)));
         }
     }
 

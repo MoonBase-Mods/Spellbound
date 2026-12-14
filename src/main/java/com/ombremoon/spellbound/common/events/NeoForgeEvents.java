@@ -666,7 +666,6 @@ public class NeoForgeEvents {
         handler.getListener().fireEvent(SpellEventListener.Events.POST_DAMAGE, new DamageEvent.Post(livingEntity, event));
 
         DamageSource source = event.getSource();
-        Entity direct = source.getDirectEntity();
         Entity entity = source.getEntity();
         if (entity instanceof LivingEntity attacker && SpellUtil.isSummon(attacker)) {
             AbstractSpell spell = SpellUtil.getActiveSpell(attacker);

@@ -95,6 +95,7 @@ public class HealingBlossomSpell extends AnimatedSpell {
         );
         this.addSkillDetails(SBSkills.REBIRTH,
                 SkillTooltip.MAX_HEALTH_HEAL.tooltip(50F),
+                SkillTooltip.NEW_LINE.tooltip(),
                 SkillTooltip.CATALYST.tooltip(SBItems.HOLY_SHARD.get())
         );
     }

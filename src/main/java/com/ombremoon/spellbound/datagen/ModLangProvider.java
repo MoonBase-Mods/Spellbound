@@ -787,7 +787,8 @@ public class ModLangProvider extends LanguageProvider {
         add("spellbound.skill_tooltip.weapon_imbuement", "Weapon Imbuement");
         add("spellbound.skill_tooltip.body_imbuement", "Body Imbuement");
         add("spellbound.skill_tooltip.requires", "Requires ");
-        add("spellbound.skill_tooltip.requires_lvl", "Requires Lvl %s");
+        add("spellbound.skill_tooltip.requires_lvl", "Requires Lvl ");
+        add("spellbound.skill_tooltip.attribute_scaling", "Scales with ");
         add("spellbound.skill_tooltip.cast_scales", "Max Cast Scales with Level");
         add("spellbound.skill_tooltip.condition", "If ");
         add("spellbound.skill_tooltip.channeled", "Channeled Cast");

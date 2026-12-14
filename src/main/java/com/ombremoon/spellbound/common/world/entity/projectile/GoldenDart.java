@@ -131,14 +131,10 @@ public class GoldenDart extends VFXSpellProjectile<SmiteSpell> {
         }
 
         float progress = Math.min((float) this.getAnimationTicks() / 15, 1.0F);
-        float easedProgress = easeOutQuad(progress);
+        float easedProgress = this.easeOutQuad(progress);
 
         Vec3 easedPos = this.startPos.lerp(this.targetPos, easedProgress);
         this.setPos(easedPos);
-    }
-
-    private float easeOutQuad(float t) {
-        return 1.0F - (1.0F - t) * (1.0F - t);
     }
 
     @Override

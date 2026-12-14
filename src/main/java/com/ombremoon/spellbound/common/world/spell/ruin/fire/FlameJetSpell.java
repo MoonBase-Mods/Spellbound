@@ -60,7 +60,7 @@ public class FlameJetSpell extends AnimatedSpell implements ChargeableSpell, Rad
                     if (spell.isChoice(SBSkills.FLAME_GEYSER)) {
                         double range = spell.getCastRange();
                         Entity target = spell.getTargetEntity(context.getCaster(), range);
-                        if (target instanceof LivingEntity livingTarget && SpellUtil.CAN_ATTACK_ENTITY.test(context.getCaster(), livingTarget)) {
+                        if (target instanceof LivingEntity livingTarget && spell.canAttack(livingTarget)) {
                             spell.setGeyserPosition(target.position());
                             return true;
                         }
