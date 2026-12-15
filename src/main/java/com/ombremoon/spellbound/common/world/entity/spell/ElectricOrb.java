@@ -3,9 +3,13 @@ package com.ombremoon.spellbound.common.world.entity.spell;
 import com.ombremoon.spellbound.client.photon.EffectBuilder;
 import com.ombremoon.spellbound.common.init.SBSkills;
 import com.ombremoon.spellbound.common.magic.SpellContext;
+import com.ombremoon.spellbound.common.magic.api.buff.BuffCategory;
+import com.ombremoon.spellbound.common.magic.api.buff.SkillBuff;
+import com.ombremoon.spellbound.common.magic.api.buff.SpellModifier;
 import com.ombremoon.spellbound.common.world.entity.VFXSpellProjectile;
 import com.ombremoon.spellbound.common.world.spell.divine.SmiteSpell;
 import com.ombremoon.spellbound.common.world.spell.ruin.shock.ElectricOrbSpell;
+import com.ombremoon.spellbound.util.math.SplineController;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -20,7 +24,10 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.tslat.smartbrainlib.util.RandomUtil;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 public class ElectricOrb extends VFXSpellProjectile<ElectricOrbSpell> {
     private static final EntityDataAccessor<Integer> ANIMATION_TICKS = SynchedEntityData.defineId(ElectricOrb.class, EntityDataSerializers.INT);
@@ -28,6 +35,8 @@ public class ElectricOrb extends VFXSpellProjectile<ElectricOrbSpell> {
     private Vec3 startPos;
     @Nullable
     private Vec3 targetPos;
+    private int primeTick;
+    private boolean isPrimed;
 
     public ElectricOrb(EntityType<? extends Projectile> entityType, Level level) {
         super(entityType, level);
@@ -67,27 +76,52 @@ public class ElectricOrb extends VFXSpellProjectile<ElectricOrbSpell> {
             this.initializeAnimation();
         }
 
+        ElectricOrbSpell spell = this.getOrCreateSpell();
         if (this.targetPos != null && this.getAnimationTicks() <= 15) {
             this.updateEasedPosition();
             this.incrementAnimationTicks();
         }
 
+        if (spell != null) {
+            SpellContext context = spell.getContext();
+            if (context.hasSkill(SBSkills.FLOWING_CURRENT) && this.getAnimationTicks() >= 15 && this.getHomingTarget() == null) {
+                this.findTarget(spell);
+            }
+        }
+
         super.tick();
+
+        if (!this.level().isClientSide) {
+            if (this.primeTick > 0) {
+                this.primeTick--;
+            } else if (this.isPrimed && spell != null) {
+                spell.detonate(spell.getContext());
+            }
+        }
+    }
+
+    @Override
+    public boolean canBeCollidedWith() {
+        return super.canBeCollidedWith();
     }
 
     @Override
     protected void onHitEntity(EntityHitResult result) {
         Entity target = result.getEntity();
-        if (!this.level().isClientSide && target instanceof LivingEntity livingentity) {
+        if (!this.level().isClientSide) {
             ElectricOrbSpell orb = this.getOrCreateSpell();
             if (orb != null) {
                 SpellContext context = orb.getContext();
-                if (context.hasSkill(SBSkills.SHOCK_MINE) && orb.canAttack(livingentity)) {
-                    this.detonate(orb);
+                if (context.hasSkill(SBSkills.SHOCK_MINE) && target instanceof LivingEntity livingentity && orb.canAttack(livingentity)) {
+                    orb.detonate(context);
+                }
+
+                if (context.hasSkill(SBSkills.ELECTRIC_ATTRACTION) && target instanceof ElectricOrb electricOrb && electricOrb.getOwner() == this.getOwner() && this.getSpellId() < electricOrb.getSpellId()) {
+                    orb.detonate(context);
+                    electricOrb.setDeltaMovement(Vec3.ZERO);
+                    electricOrb.hurtMarked = true;
                 }
             }
-
-            this.discard();
         }
     }
 
@@ -96,14 +130,23 @@ public class ElectricOrb extends VFXSpellProjectile<ElectricOrbSpell> {
         return 0.0;
     }
 
-    public void detonate(ElectricOrbSpell orb) {
-        SpellContext context = orb.getContext();
-        var list = orb.getAttackableEntities(this, orb.getDetectionRadius(context));
-        for (LivingEntity entity : list) {
-            orb.hurt(entity);
-        }
+    @Override
+    protected float getHomingSpeed() {
+        return 0.1F;
+    }
 
-        orb.endSpell();
+    @Override
+    public boolean canBeHitByProjectile() {
+        return true;
+    }
+
+    private void findTarget(ElectricOrbSpell spell) {
+        float radius = spell.getDetectionRadius(spell.getContext()) * 2;
+        var list = spell.getAttackableEntities(this, radius);
+        if (!list.isEmpty()) {
+            LivingEntity target = list.get(this.random.nextInt(list.size()));
+            this.setHomingTarget(target);
+        }
     }
 
     private void initializeAnimation() {
@@ -126,6 +169,11 @@ public class ElectricOrb extends VFXSpellProjectile<ElectricOrbSpell> {
 
         Vec3 easedPos = this.startPos.lerp(this.targetPos, easedProgress);
         this.setPos(easedPos);
+    }
+
+    public void primeOrb() {
+        this.isPrimed = true;
+        this.primeTick = 10;
     }
 
     private int getAnimationTicks() {

@@ -901,15 +901,15 @@ public abstract class AbstractSpell implements GeoAnimatable, SpellDataHolder, F
         return livingEntity -> SpellUtil.IS_ALLIED.test(livingEntity, this.caster);
     }
 
-    protected List<LivingEntity> getNearbyEntities(Entity source, double range, Predicate<LivingEntity> exclusiveTo) {
+    public List<LivingEntity> getNearbyEntities(Entity source, double range, Predicate<LivingEntity> exclusiveTo) {
         return this.level.getEntitiesOfClass(LivingEntity.class, this.getInflatedBB(source, range), exclusiveTo);
     }
 
-    protected List<LivingEntity> getNearbyEntities(Entity source, double range) {
+    public List<LivingEntity> getNearbyEntities(Entity source, double range) {
         return this.getNearbyEntities(source, range, livingEntity -> true);
     }
 
-    protected List<LivingEntity> getNearbyEntities(double range, Predicate<LivingEntity> exclusiveTo) {
+    public List<LivingEntity> getNearbyEntities(double range, Predicate<LivingEntity> exclusiveTo) {
         return this.getNearbyEntities(this.caster, range, exclusiveTo);
     }
 

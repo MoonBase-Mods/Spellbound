@@ -111,11 +111,10 @@ public abstract class SpellProjectile<T extends AbstractSpell> extends Projectil
                 vec3 = vec3.add(trajectoryGravity);
             } else if (this.isHoming()) {
                 Entity entity = this.getHomingTarget();
-                if (entity instanceof LivingEntity) {
-                    Vec3 vec31 = entity.position().add(0.0, entity.getBbHeight() / 2, 0.0).subtract(this.position());
-                    vec3 = vec31.normalize();
-                    this.setDeltaMovement(vec3);
-                }
+                Vec3 vec31 = entity.position().add(0.0, entity.getBbHeight() / 2, 0.0).subtract(this.position());
+                vec3 = vec31.normalize();
+                this.setDeltaMovement(vec3.scale(this.getHomingSpeed()));
+//                log("Homing");
             }
         }
         
@@ -126,11 +125,15 @@ public abstract class SpellProjectile<T extends AbstractSpell> extends Projectil
         double d1 = this.getY() + vec3.y;
         double d2 = this.getZ() + vec3.z;
         this.updateRotation();
-        float f = 0.99F;
-        if (this.isInWaterOrBubble()) {
-            f = 0.89F;
-        }
-        this.setDeltaMovement(vec3.scale(f));
+
+//        if (!this.isHoming()) {
+            float f = 0.99F;
+            if (this.isInWaterOrBubble()) {
+                f = 0.89F;
+            }
+            this.setDeltaMovement(vec3.scale(f).scale(this.getHomingSpeed()));
+//        }
+
         if (!flag)
             this.applyGravity();
 
@@ -259,9 +262,13 @@ public abstract class SpellProjectile<T extends AbstractSpell> extends Projectil
         return this.level().getEntity(this.entityData.get(HOMING_TARGET_ID));
     }
 
-    public void setHomingTarget(LivingEntity entity) {
+    public void setHomingTarget(Entity entity) {
         this.setHoming(true);
         this.entityData.set(HOMING_TARGET_ID, entity.getId());
+    }
+
+    protected float getHomingSpeed() {
+        return 1.0F;
     }
 
     public void setPierceLevel(byte pierceLevel) {
