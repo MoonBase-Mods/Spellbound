@@ -111,11 +111,11 @@ public abstract class SpellProjectile<T extends AbstractSpell> extends Projectil
                 vec3 = vec3.add(trajectoryGravity);
             } else if (this.isHoming()) {
                 Entity entity = this.getHomingTarget();
-                if (entity instanceof LivingEntity) {
+//                if (entity instanceof LivingEntity) {
                     Vec3 vec31 = entity.position().add(0.0, entity.getBbHeight() / 2, 0.0).subtract(this.position());
                     vec3 = vec31.normalize();
                     this.setDeltaMovement(vec3);
-                }
+//                }
             }
         }
         
@@ -259,7 +259,7 @@ public abstract class SpellProjectile<T extends AbstractSpell> extends Projectil
         return this.level().getEntity(this.entityData.get(HOMING_TARGET_ID));
     }
 
-    public void setHomingTarget(LivingEntity entity) {
+    public void setHomingTarget(Entity entity) {
         this.setHoming(true);
         this.entityData.set(HOMING_TARGET_ID, entity.getId());
     }
