@@ -272,22 +272,11 @@ public class SkillHolder implements INBTSerializable<CompoundTag> {
 
     public void removeModifier(SpellModifier spellModifier) {
         this.spellModifiers.removeIf(mod -> mod.getSpellModifier().equals(spellModifier));
-//        this.persistentSpellModifiers.remove(spellModifier);
     }
-
-    /*public Set<SpellModifier> getModifiers() {
-        var modifiers = new ObjectOpenHashSet<>(this.persistentSpellModifiers);
-        modifiers.addAll(this.spellModifiers);
-        return modifiers;
-    }*/
 
     public Set<MutableSpellModifier> getModifiers() {
         return this.spellModifiers;
     }
-
-    /*public void clearModifiers() {
-        this.persistentSpellModifiers.clear();
-    }*/
 
     public SkillCooldowns getCooldowns() {
         return this.cooldowns;

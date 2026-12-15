@@ -88,6 +88,10 @@ public abstract class SummonedWolf extends Wolf implements ISpellEntity<SummonWo
             this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(this.getAttributeBaseValue(Attributes.MAX_HEALTH) * 1.5);
         }
 
+        if (this.spell != null) {
+            this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(this.getAttributeBaseValue(Attributes.MAX_HEALTH) + (this.spell.level() * 1.5));
+        }
+
         return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
     }
 

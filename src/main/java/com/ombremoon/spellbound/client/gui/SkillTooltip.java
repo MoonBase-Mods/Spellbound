@@ -16,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Unit;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 
@@ -1687,7 +1688,25 @@ public abstract class SkillTooltip<T> {
 
                 @Override
                 public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag) {
-                    tooltipAdder.accept(Component.translatable("spellbound.skill_tooltip.requires_lvl", String.valueOf(arg)).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+                    tooltipAdder.accept(Component.translatable("spellbound.skill_tooltip.requires_lvl").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC).append(Component.literal(String.valueOf(arg)).withStyle(ChatFormatting.BLUE)));
+                }
+            };
+        }
+    };
+
+    public static SkillTooltip<Holder<Attribute>> ATTRIBUTE_SCALING = new SkillTooltip<>() {
+        @Override
+        public SkillTooltipProvider tooltip(Holder<Attribute> arg, Supplier<DataComponentType<Unit>> component) {
+            return new SkillTooltipProvider() {
+                @Override
+                public DataComponentType<?> component() {
+                    return component.get();
+                }
+
+                @Override
+                public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag) {
+                    tooltipAdder.accept(CommonComponents.NEW_LINE);
+                    tooltipAdder.accept(Component.translatable("spellbound.skill_tooltip.attribute_scaling").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC).append(Component.translatable(arg.value().getDescriptionId()).withStyle(ChatFormatting.BLUE)));
                 }
             };
         }

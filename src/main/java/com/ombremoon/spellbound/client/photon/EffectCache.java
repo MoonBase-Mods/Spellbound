@@ -84,7 +84,7 @@ public class EffectCache {
                 currentEffects.remove(fx);
                 this.removeFX(effect);
                 if (removeObjects && runtime != null)
-                    runtime.destroy(false);
+                    runtime.destroy(true /*false*/);
             }
         }
 

@@ -94,7 +94,7 @@ public class ShadowWolf extends SummonedWolf {
             f *= 2.0F;
         }
 
-        boolean flag = entity.hurt(source, f);
+        boolean flag = this.hurt(entity, source, f);
         if (flag) {
             float f1 = this.getKnockback(entity, source);
             if (f1 > 0.0F && entity instanceof LivingEntity livingentity) {

@@ -6,13 +6,18 @@ import com.ombremoon.spellbound.client.photon.converter.EffectData;
 import com.ombremoon.spellbound.common.DamageInstance;
 import com.ombremoon.spellbound.common.init.*;
 import com.ombremoon.spellbound.common.magic.SpellContext;
+import com.ombremoon.spellbound.common.magic.api.AnimatedSpell;
 import com.ombremoon.spellbound.common.magic.api.Imbuement;
 import com.ombremoon.spellbound.common.magic.api.ImbuementSpell;
-import com.ombremoon.spellbound.common.magic.api.SpellAnimation;
+import com.ombremoon.spellbound.common.magic.api.SBAnimation;
 import com.ombremoon.spellbound.common.magic.api.buff.BuffCategory;
 import com.ombremoon.spellbound.common.magic.api.buff.ModifierData;
 import com.ombremoon.spellbound.common.magic.api.buff.SkillBuff;
 import com.ombremoon.spellbound.common.magic.api.buff.SpellEventListener;
+import com.ombremoon.spellbound.common.magic.api.combat.AnimProperties;
+import com.ombremoon.spellbound.common.magic.api.combat.AnimationRuleSets;
+import com.ombremoon.spellbound.common.magic.api.combat.AttackMoveset;
+import com.ombremoon.spellbound.common.magic.api.combat.LifecycleDefinitions;
 import com.ombremoon.spellbound.common.world.DamageTranslation;
 import com.ombremoon.spellbound.common.world.sound.SpellboundSounds;
 import com.ombremoon.spellbound.main.CommonClass;
@@ -34,11 +39,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public class SmiteSpell extends ImbuementSpell {
-    private static final ResourceLocation GOLDEN_PARRY = CommonClass.customLocation("golden_parry");
+    public static final ResourceLocation GOLDEN_PARRY = CommonClass.customLocation("golden_parry");
     public static final ResourceLocation SHARDS_OF_PURITY = CommonClass.customLocation("shards_of_purity");
-    private static final ResourceLocation REFLECTIVE_JUDGEMENT = CommonClass.customLocation("reflective_judgement");
-    private static final ResourceLocation BLACK_BLADE = CommonClass.customLocation("black_blade");
-    private static final ResourceLocation BLACK_BLADE_DEBUFF = CommonClass.customLocation("black_blade_debuff");
+    public static final ResourceLocation REFLECTIVE_JUDGEMENT = CommonClass.customLocation("reflective_judgement");
+    public static final ResourceLocation BLACK_BLADE = CommonClass.customLocation("black_blade");
+    public static final ResourceLocation BLACK_BLADE_DEBUFF = CommonClass.customLocation("black_blade_debuff");
     private long parryTick;
 
     public static Builder<SmiteSpell> createSmiteBuilder() {
@@ -126,8 +131,8 @@ public class SmiteSpell extends ImbuementSpell {
                 SkillTooltip.MAX_STACKS.tooltip(5),
                 SkillTooltip.EFFECT_DURATION.tooltip(200),
                 SkillTooltip.CHOICE.tooltip(),
-                SkillTooltip.LEVEL_REQ.tooltip(5),
-                SkillTooltip.NO_BOSS_EFFECT.tooltip());
+                SkillTooltip.NO_BOSS_EFFECT.tooltip(),
+                SkillTooltip.LEVEL_REQ.tooltip(5));
     }
 
     @Override
@@ -265,7 +270,7 @@ public class SmiteSpell extends ImbuementSpell {
             if (context.isChoice(SBSkills.GOLDEN_PARRY) || !handler.inCastMode() && context.hasSkill(SBSkills.GOLDEN_PARRY)) {
                 this.parryTick = level.getGameTime();
                 if (!handler.inCastMode() && caster instanceof Player player) {
-                    SpellAnimation anim = new SpellAnimation("simple_cast", SpellAnimation.Type.CAST, true, false);
+                    SBAnimation anim = new SBAnimation("simple_cast", SBAnimation.Type.CAST, true, false);
                     this.playAnimation(player, anim);
                 }
             } else if (context.isChoice(SBSkills.SACRED_BLADE) && context.hasSkillReady(SBSkills.SACRED_BLADE)) {
@@ -286,10 +291,10 @@ public class SmiteSpell extends ImbuementSpell {
                 boolean flag = false;
                 for (LivingEntity entity : entities) {
                     if (!this.isChoice(SBSkills.BLACK_BLADE)) {
-                        if (this.getAttackPredicate().test(entity) && entity.getType().is(EntityTypeTags.UNDEAD)) {
+                        if (this.canAttack(entity) && entity.getType().is(EntityTypeTags.UNDEAD)) {
                             this.hurt(entity, SBDamageTypes.HOLY, 3F);
                             flag = true;
-                        } else if (this.getAllyPredicate().test(entity) && !entity.is(caster)) {
+                        } else if (this.isAllied(entity) && !entity.is(caster)) {
                             this.heal(entity, 3F);
                         }
                     } else {
@@ -325,11 +330,35 @@ public class SmiteSpell extends ImbuementSpell {
         }
     }
 
+    public static final AnimProperties ATTACK1 = AnimProperties.withProperties()
+            .frameData(0, 1, 2, 5, 10)
+            .defineRules(AnimationRuleSets.ATTACK)
+            .lifecycle(LifecycleDefinitions.ATTACK);
+
+    public static final AnimProperties ATTACK2 = AnimProperties.withProperties()
+            .frameData(0, 1, 2, 3, 5)
+            .defineRules(AnimationRuleSets.ATTACK)
+            .lifecycle(LifecycleDefinitions.ATTACK);
+
+    public static final AnimProperties ATTACK3 = AnimProperties.withProperties()
+            .frameData(0, 1, 2, 22, 30)
+            .defineRules(AnimationRuleSets.ATTACK)
+            .lifecycle(LifecycleDefinitions.ATTACK);
+
     @Override
     protected Imbuement createImbuement(SpellContext context) {
-        return context.isChoice(SBSkills.BLACK_BLADE)
-                ? Imbuement.create(this, DamageInstance.of(SBDamageTypes.SB_GENERIC, 3F), -1, CommonClass.customLocation("smite_black_blade"))
-                : Imbuement.create(this, DamageInstance.of(SBDamageTypes.SB_GENERIC, 3F, EntityTypeTags.UNDEAD), -1, this.location());
+        Imbuement smite = Imbuement.spellImbuement(this)
+                .addDamage(DamageInstance.of(SBDamageTypes.SB_GENERIC, 3F, EntityTypeTags.UNDEAD))
+                .addMoveset(AttackMoveset.createMoveset(
+                        new SBAnimation("simple_cast", SBAnimation.Type.CAST, true, true, ATTACK1),
+                        new SBAnimation("instant_cast", SBAnimation.Type.CAST, true, true, ATTACK2),
+                        new SBAnimation("self_buff", SBAnimation.Type.CAST, true, true, ATTACK3)
+                ));
+        Imbuement blackBlade = Imbuement.spellImbuement(this)
+                .addDamage(DamageInstance.of(SBDamageTypes.SB_GENERIC, 3F))
+                .addGlint(BLACK_BLADE);
+
+        return context.isChoice(SBSkills.BLACK_BLADE) ? blackBlade : smite;
     }
 
     @Override

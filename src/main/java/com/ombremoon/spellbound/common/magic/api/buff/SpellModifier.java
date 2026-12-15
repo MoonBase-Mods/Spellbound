@@ -9,18 +9,14 @@ import com.ombremoon.spellbound.common.magic.api.SpellType;
 import com.ombremoon.spellbound.common.magic.skills.ModifierSkill;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
-import java.util.function.Predicate;
 
 /**
  * Used to modify certain attributes (specifically mana, duration, potency, or cast chance) of a path or category of spells. Spell modifiers must be registered in the *insert event here* and used as parameters for {@link ModifierSkill}s.
@@ -47,7 +43,14 @@ public record SpellModifier(ResourceLocation id, ModifierType modifierType, BiPr
             .map(SpellModifier::getTypeFromLocation, SpellModifier::id);
 
     //Skill
+    public static final SpellModifier FIRE_RING = registerModifier("fire_ring", ModifierType.POTENCY, (spell, target) -> spell.getIdentifiablePath() == SpellPath.FIRE, 0.25F);
     public static final SpellModifier CHARGED_ATMOSPHERE = registerModifier("charged_atmosphere", ModifierType.MANA, (spell, target) -> spell.getIdentifiablePath() == SpellPath.SHOCK, -0.25F);
+    public static final SpellModifier COLD_SHROUD_MANA = registerModifier("cold_shroud_mana", ModifierType.MANA, (spell, target) -> spell.getIdentifiablePath() == SpellPath.FROST, -0.25F);
+    public static final SpellModifier COLD_SHROUD_POTENCY = registerModifier("cold_shroud_potency", ModifierType.POTENCY, (spell, target) -> spell.getIdentifiablePath() == SpellPath.FROST, 0.25F);
+    public static final SpellModifier ALLIED_COLD_SHROUD_MANA = registerModifier("allied_cold_shroud_mana", ModifierType.MANA, (spell, target) -> spell.getIdentifiablePath() == SpellPath.FROST, -0.125F);
+    public static final SpellModifier ALLIED_COLD_SHROUD_POTENCY = registerModifier("allied_cold_shroud_potency", ModifierType.POTENCY, (spell, target) -> spell.getIdentifiablePath() == SpellPath.FROST, 0.125F);
+    public static final SpellModifier POWERED_BOOTS = registerModifier("powered_boots", ModifierType.POTENCY, (spell, target) -> spell.getIdentifiablePath() == SpellPath.SHOCK, 0.2F);
+    public static final SpellModifier ELECTRIC_ORB = registerModifier("electric_orb", ModifierType.POTENCY, (spell, target) -> spell.getIdentifiablePath() == SpellPath.SHOCK, 0.05F, 6);
     public static final SpellModifier FEAR = registerModifier("fear", ModifierType.POTENCY, (spellType, target) -> true, -0.25F);
 //    public static final SpellModifier GALE_FORCE = registerModifier("gale_force", ModifierType.DURATION, path -> path == SBSpells.CYCLONE.get(), 2F);
     public static final SpellModifier KINETIC_FLOW = registerModifier("kinetic_flow", ModifierType.POTENCY, (spell, target) -> spell.getPath() == SpellPath.RUIN && spell.getSubPath() == SpellPath.FROST, 0.2F);

@@ -1,23 +1,23 @@
 package com.ombremoon.spellbound.client.event;
 
-import com.ombremoon.spellbound.client.AnimationHelper;
 import com.ombremoon.spellbound.client.KeyBinds;
 import com.ombremoon.spellbound.common.magic.EffectManager;
 import com.ombremoon.spellbound.common.magic.SpellContext;
 import com.ombremoon.spellbound.common.magic.SpellHandler;
 import com.ombremoon.spellbound.common.magic.api.AbstractSpell;
 import com.ombremoon.spellbound.common.magic.api.ChargeableSpell;
-import com.ombremoon.spellbound.common.magic.api.SpellAnimation;
 import com.ombremoon.spellbound.common.magic.api.SpellType;
+import com.ombremoon.spellbound.common.magic.api.combat.AnimationRule;
+import com.ombremoon.spellbound.common.magic.api.combat.PlayerAnimData;
+import com.ombremoon.spellbound.common.magic.api.combat.PlayerAttackController;
 import com.ombremoon.spellbound.main.Constants;
 import com.ombremoon.spellbound.networking.PayloadHandler;
 import com.ombremoon.spellbound.util.SpellUtil;
-import com.zigythebird.playeranim.animation.PlayerAnimationController;
-import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -27,7 +27,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 @EventBusSubscriber(modid = Constants.MOD_ID, value = Dist.CLIENT)
-public class SpellCastEvents {
+public class PlayerInputActionEvents {
     private static boolean wasCastKeyPressed = false;
 
     @SubscribeEvent
@@ -54,11 +54,25 @@ public class SpellCastEvents {
         }
     }
 
-    public static void handleClientActionTick(EntityTickEvent.Post event) {
+    public static void handleSpellboundKeybinds(Minecraft minecraft, Player player) {
+        var handler = SpellUtil.getSpellHandler(player);
+        if (handler.inCastMode()) {
+            while (minecraft.options.keyAttack.consumeClick()) {
+                PlayerAttackController controller = handler.getAttackController();
+                if (controller.canExecuteAttack()) {
+                    PayloadHandler.playerAttack();
+                    player.swing(InteractionHand.MAIN_HAND);
+                    player.resetAttackStrengthTicker();
+                    //lock hotkeys
+                }
+            }
+        }
+    }
+
+    public static void handleClientActionPostTick(EntityTickEvent.Post event) {
         Entity entity = event.getEntity();
         if (!(entity instanceof AbstractClientPlayer player)) return;
 
-        AnimationHelper.tick(player);
         var handler = SpellUtil.getSpellHandler(player);
         SpellType<?> spellType = handler.getSelectedSpell();
         if (spellType == null) return;
@@ -84,14 +98,14 @@ public class SpellCastEvents {
                 if (canChargeSpell(spell)) {
                     if (handler.isChargingOrChannelling()) {
                         stopChargeOrChannel(player, handler, spell, true);
-                    } else if (handler.castTick == 0) {
+                    } else if (canCast(handler) && handler.castTick == 0) {
                         startCasting(handler, spell);
                         handler.setChargingOrChannelling(true);
                         PayloadHandler.setChargeOrChannel(true);
                     }
                 } else if (handler.isChargingOrChannelling()) {
                     stopChargeOrChannel(player, handler, spell, false);
-                } else if (handler.castTick == 0) {
+                } else if (canCast(handler) && handler.castTick == 0) {
                     startCasting(handler, spell);
                 }
             }
@@ -129,10 +143,6 @@ public class SpellCastEvents {
             handler.setCurrentlyCastingSpell(spell);
             createContext(spell);
         }
-
-        while (KeyBinds.getAttackMapping().consumeClick()) {
-            Constants.LOG.info("Test Click");
-        }
     }
 
     public static SpellContext createContext(AbstractSpell spell) {
@@ -147,6 +157,11 @@ public class SpellCastEvents {
     private static boolean canChargeSpell(AbstractSpell spell) {
         SpellContext context = spell.getCurrentContext();
         return spell instanceof ChargeableSpell chargeable && chargeable.canCharge(context) && chargeable.maxCharges(context) > 0;
+    }
+
+    private static boolean canCast(SpellHandler handler) {
+        PlayerAnimData animData = handler.getAnimData();
+        return animData.checkAnimationRule(AnimationRule.SPELL_CAST)/* && animData.checkAnimationRule(AnimationRule.CAN_PERFORM_ACTION)*/;
     }
 
     private static void startCasting(SpellHandler handler, AbstractSpell spell) {
@@ -176,12 +191,6 @@ public class SpellCastEvents {
         if (!minecraft.mouseHandler.isMouseGrabbed()) return false;
         if (EffectManager.isSilenced(minecraft.player)) return false;
         return minecraft.isWindowActive();
-    }
-
-    private static boolean isPlayingCastingAnimation(AbstractClientPlayer player, SpellHandler handler) {
-        PlayerAnimationController spellController = (PlayerAnimationController) PlayerAnimationAccess.getPlayerAnimationLayer(player, SpellAnimation.ACTION_ANIMATION);
-        SpellAnimation animation = handler.getAnimationForLayer(SpellAnimation.ACTION_ANIMATION);
-        return animation != null && AnimationHelper.isAnimationPlaying(spellController, animation) && animation.stationary();
     }
 
     public static void castSpell(Player player, AbstractSpell spell) {

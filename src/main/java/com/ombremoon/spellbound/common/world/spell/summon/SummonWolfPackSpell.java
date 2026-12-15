@@ -94,9 +94,9 @@ public class SummonWolfPackSpell extends SummonSpell implements RadialSpell, Cha
                 SkillTooltip.ATTRIBUTE.tooltip(new ModifierData(Attributes.SAFE_FALL_DISTANCE, new AttributeModifier(LONE_WOLF_FALL, 2, AttributeModifier.Operation.ADD_VALUE))),
                 SkillTooltip.BLEED_BUILD_UP.tooltip(this.getModifiedDamage(3) + potency(3F)),
                 SkillTooltip.POTENCY_SCALING.tooltip(),
-                SkillTooltip.CATALYST.tooltip(SBItems.SOUL_SHARD.get()),
                 SkillTooltip.CHOICE.tooltip(),
-                SkillTooltip.BODY_IMBUEMENT.tooltip());
+                SkillTooltip.BODY_IMBUEMENT.tooltip(),
+                SkillTooltip.CATALYST.tooltip(SBItems.SOUL_SHARD.get()));
         this.addSkillDetails(SBSkills.FENRIR,
                 SkillTooltip.CHOICE.tooltip());
     }
@@ -142,7 +142,9 @@ public class SummonWolfPackSpell extends SummonSpell implements RadialSpell, Cha
                         new ModifierData(Attributes.SAFE_FALL_DISTANCE, new AttributeModifier(LONE_WOLF_FALL, 2, AttributeModifier.Operation.ADD_VALUE))
                 );
 
-                Imbuement imbuement = Imbuement.create(this, DamageInstance.of(SBDamageTypes.BLEED, 3F, new DamageInstance.BuildUp(BuildUpEffect.BLEED, potency(3))), -1);
+                Imbuement imbuement = Imbuement.spellImbuement(this)
+                        .addDamage(DamageInstance.of(SBDamageTypes.BLEED, 3F, new DamageInstance.BuildUp(BuildUpEffect.BLEED, potency(3))));
+
                 caster.setData(SBData.ENTITY_IMBUEMENT, imbuement);
                 this.triggerSpellFX(EffectData.Entity.of(CommonClass.customLocation("lone_wolf_cast"), caster.getId(), EntityEffectExecutor.AutoRotate.NONE)
                         .setOffset(0, -0.5, 0));

@@ -51,7 +51,7 @@ public class IceBoltSpell extends AnimatedSpell implements RadialSpell, Chargeab
                         Level level = context.getLevel();
                         double range = iceBoltSpell.getCastRange();
                         Entity target = iceBoltSpell.getTargetEntity(context.getCaster(), range);
-                        if (target instanceof LivingEntity livingTarget && SpellUtil.CAN_ATTACK_ENTITY.test(context.getCaster(), livingTarget) && iceBoltSpell.canHailStrike(level, target.blockPosition())) {
+                        if (target instanceof LivingEntity livingTarget && iceBoltSpell.canAttack(livingTarget) && iceBoltSpell.canHailStrike(level, target.blockPosition())) {
                             iceBoltSpell.setHailPos(target.position());
                             return true;
                         }
