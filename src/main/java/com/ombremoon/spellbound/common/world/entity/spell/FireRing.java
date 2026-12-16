@@ -1,6 +1,8 @@
 package com.ombremoon.spellbound.common.world.entity.spell;
 
+import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
 import com.ombremoon.spellbound.client.photon.EffectBuilder;
+import com.ombremoon.spellbound.client.photon.converter.EffectData;
 import com.ombremoon.spellbound.common.DamageInstance;
 import com.ombremoon.spellbound.common.init.SBDamageTypes;
 import com.ombremoon.spellbound.common.init.SBSkills;
@@ -9,7 +11,9 @@ import com.ombremoon.spellbound.common.magic.SpellPath;
 import com.ombremoon.spellbound.common.magic.api.AbstractSpell;
 import com.ombremoon.spellbound.common.world.entity.SpellProjectile;
 import com.ombremoon.spellbound.common.world.entity.VFXSpellEntity;
+import com.ombremoon.spellbound.common.world.sound.SpellboundSounds;
 import com.ombremoon.spellbound.common.world.spell.ruin.fire.FireRingSpell;
+import com.ombremoon.spellbound.main.CommonClass;
 import com.ombremoon.spellbound.util.SpellUtil;
 import it.unimi.dsi.fastutil.ints.Int2IntArrayMap;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -95,7 +99,9 @@ public class FireRing extends VFXSpellEntity<FireRingSpell> {
                     }
 
                     if (context.hasSkill(SBSkills.ASHEN_AEGIS) && entity instanceof Projectile projectile && !spell.isAllied(projectile.getOwner())) {
+                        this.triggerSpellFX(EffectData.Entity.of(CommonClass.customLocation("ash"), entity.getId(), EntityEffectExecutor.AutoRotate.NONE));
                         projectile.discard();
+
                     }
                 }
             }
