@@ -52,12 +52,18 @@ public class FireRing extends VFXSpellEntity<FireRingSpell> {
 
     @Override
     protected EffectBuilder<?> getEffect() {
-        return null;
+        double scale = this.isExpanded() ? 1.7 : 1;
+        return EffectBuilder.Entity.of(this.getEffectLocation(), this.getId(), EntityEffectExecutor.AutoRotate.NONE)
+                .setScale(scale, scale, scale)
+                .setOffset(0, -0.5, 0);
     }
 
     @Override
     protected ResourceLocation getEffectLocation() {
-        return null;
+        String vfx = "fire_ring";
+        if (spell.isChoice(SBSkills.CONVERGING_INFERNO))
+            vfx = "fire_ring_closing";
+        return CommonClass.customLocation(vfx);
     }
 
     @Override
