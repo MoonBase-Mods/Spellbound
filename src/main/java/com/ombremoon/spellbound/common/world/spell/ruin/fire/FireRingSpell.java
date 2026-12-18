@@ -1,5 +1,7 @@
 package com.ombremoon.spellbound.common.world.spell.ruin.fire;
 
+import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
+import com.ombremoon.spellbound.client.photon.converter.EffectData;
 import com.ombremoon.spellbound.common.DamageInstance;
 import com.ombremoon.spellbound.common.init.*;
 import com.ombremoon.spellbound.common.magic.SpellContext;
@@ -10,7 +12,10 @@ import com.ombremoon.spellbound.common.magic.sync.SpellDataKey;
 import com.ombremoon.spellbound.common.magic.sync.SyncedSpellData;
 import com.ombremoon.spellbound.common.world.entity.spell.FireRing;
 import com.ombremoon.spellbound.main.CommonClass;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -63,8 +68,10 @@ public class FireRingSpell extends AnimatedSpell implements RadialSpell {
             }
 
             this.summonEntity(context, SBEntities.FIRE_RING.get(), this.ringCenter, ring -> {
-                if (context.hasSkill(SBSkills.EXPANDING_PYRE))
+                if (context.hasSkill(SBSkills.EXPANDING_PYRE)) {
                     ring.setExpanded(true);
+                }
+
 
                 this.setRing(ring);
             });
@@ -72,6 +79,9 @@ public class FireRingSpell extends AnimatedSpell implements RadialSpell {
             if (context.useCatalyst(SBItems.SMOLDERING_SHARD.get())) {
                 this.hasShard = true;
             }
+
+            level.playSound(null, BlockPos.containing(this.ringCenter), SoundEvents.FIRECHARGE_USE,
+                    SoundSource.PLAYERS, 0.6F, 0.6F);
         }
     }
 

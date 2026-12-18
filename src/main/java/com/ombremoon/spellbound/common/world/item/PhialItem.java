@@ -76,7 +76,7 @@ public class PhialItem extends Item implements ProjectileItem {
     public enum PhialType implements StringRepresentable {
         DIVINE("divine", 0, SBItems.DIVINE_PHIAL, false, Color.YELLOW.argbInt()),
         CURSED("cursed", 1, SBItems.CURSED_PHIAL, true, Color.MAGENTA.darker(2.5F).argbInt()),
-        ECLIPSE("eclipse", 2, SBItems.TEAR_OF_THE_ECLIPSE, false, Color.BLACK.argbInt(), Color.WHITE.argbInt());
+        ECLIPSE("eclipse", 2, SBItems.TEAR_OF_THE_ECLIPSE, false, Color.RED.darker(1.5F).argbInt(), Color.ORANGE.darker(1.5F).argbInt());
 
         public static final IntFunction<PhialType> BY_ID = ByIdMap.continuous(PhialType::id, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         public static final StringRepresentable.EnumCodec<PhialType> CODEC = StringRepresentable.fromEnum(PhialType::values);
