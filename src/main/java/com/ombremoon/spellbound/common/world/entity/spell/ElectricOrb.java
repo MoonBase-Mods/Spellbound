@@ -1,6 +1,8 @@
 package com.ombremoon.spellbound.common.world.entity.spell;
 
+import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
 import com.ombremoon.spellbound.client.photon.EffectBuilder;
+import com.ombremoon.spellbound.client.photon.effects.FireballEffect;
 import com.ombremoon.spellbound.common.init.SBSkills;
 import com.ombremoon.spellbound.common.magic.SpellContext;
 import com.ombremoon.spellbound.common.magic.api.buff.BuffCategory;
@@ -9,6 +11,7 @@ import com.ombremoon.spellbound.common.magic.api.buff.SpellModifier;
 import com.ombremoon.spellbound.common.world.entity.VFXSpellProjectile;
 import com.ombremoon.spellbound.common.world.spell.divine.SmiteSpell;
 import com.ombremoon.spellbound.common.world.spell.ruin.shock.ElectricOrbSpell;
+import com.ombremoon.spellbound.main.CommonClass;
 import com.ombremoon.spellbound.util.math.SplineController;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -31,6 +34,7 @@ import java.util.List;
 
 public class ElectricOrb extends VFXSpellProjectile<ElectricOrbSpell> {
     private static final EntityDataAccessor<Integer> ANIMATION_TICKS = SynchedEntityData.defineId(ElectricOrb.class, EntityDataSerializers.INT);
+    public static final ResourceLocation VFX = CommonClass.customLocation("electric_orb");
     @Nullable
     private Vec3 startPos;
     @Nullable
@@ -44,12 +48,13 @@ public class ElectricOrb extends VFXSpellProjectile<ElectricOrbSpell> {
 
     @Override
     protected EffectBuilder<?> getEffect() {
-        return null;
+        //double size = #is choice expanding field > everything but cubes
+        return EffectBuilder.Entity.of(VFX, this.getId(), EntityEffectExecutor.AutoRotate.NONE);
     }
 
     @Override
     protected ResourceLocation getEffectLocation() {
-        return null;
+        return VFX;
     }
 
     @Override

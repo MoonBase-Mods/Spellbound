@@ -1,5 +1,7 @@
 package com.ombremoon.spellbound.common.world.spell.ruin.ice;
 
+import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
+import com.ombremoon.spellbound.client.photon.converter.EffectData;
 import com.ombremoon.spellbound.common.init.*;
 import com.ombremoon.spellbound.common.magic.BuildUpEffect;
 import com.ombremoon.spellbound.common.magic.SpellContext;
@@ -8,12 +10,16 @@ import com.ombremoon.spellbound.common.magic.api.RadialSpell;
 import com.ombremoon.spellbound.common.magic.api.buff.*;
 import com.ombremoon.spellbound.common.magic.sync.SpellDataKey;
 import com.ombremoon.spellbound.common.magic.sync.SyncedSpellData;
+import com.ombremoon.spellbound.common.world.sound.SpellboundSounds;
 import com.ombremoon.spellbound.main.CommonClass;
 import com.ombremoon.spellbound.util.EntityUtil;
 import com.ombremoon.spellbound.util.SpellUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -69,6 +75,8 @@ public class IcyShellSpell extends AnimatedSpell implements RadialSpell {
     protected void onSpellStart(SpellContext context) {
         LivingEntity caster = context.getCaster();
         Level level = context.getLevel();
+        float volume = 0.6F + level.random.nextFloat() * 0.3F;
+        float pitch = 1.0F + level.random.nextFloat() * 0.2F;
         if (!level.isClientSide) {
             LivingEntity target = null;
             Entity prevTarget = this.getTarget(level);
@@ -102,6 +110,10 @@ public class IcyShellSpell extends AnimatedSpell implements RadialSpell {
                 for (LivingEntity entity : list) {
                     this.hurt(entity, this.crystalBastion ? 4.0F : 6.0F);
                 }
+                level.playSound(null, context.getTarget().blockPosition(), SoundEvents.GLASS_BREAK,
+                        SoundSource.PLAYERS, volume, pitch);
+                this.triggerSpellFX(EffectData.Entity.of(CommonClass.customLocation("shattering_crystal_explosion"),
+                        target.getId(), EntityEffectExecutor.AutoRotate.NONE).setOffset(0, -0.5, 0));
 
                 this.endSpell();
                 return;
@@ -140,6 +152,7 @@ public class IcyShellSpell extends AnimatedSpell implements RadialSpell {
                                     this.endSpell();
                                 }
                             }
+
                     );
                 }
 
@@ -272,6 +285,11 @@ public class IcyShellSpell extends AnimatedSpell implements RadialSpell {
             if (enemyFlag || allyFlag) {
                 this.spellData.set(TARGET_ID, target.getId());
             }
+
+            level.playSound(null, context.getTarget().blockPosition(), SoundEvents.GLASS_PLACE,
+                    SoundSource.PLAYERS, volume, pitch);
+            this.triggerSpellFX(EffectData.Entity.of(CommonClass.customLocation("icy_shell"),
+                    target.getId(), EntityEffectExecutor.AutoRotate.NONE).setOffset(0, -0.5, 0));
         }
     }
 
@@ -312,6 +330,12 @@ public class IcyShellSpell extends AnimatedSpell implements RadialSpell {
                             new ModifierData(SBAttributes.CAST_SPEED, new AttributeModifier(CRYSTAL_BASTION_CAST, -0.25, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)),
                             this.getDuration() * 2
                     );
+                    this.triggerSpellFX(EffectData.Entity.of(CommonClass.customLocation("icy_shell_supercool"),
+                            target.getId(), EntityEffectExecutor.AutoRotate.NONE).setOffset(0, -0.5, 0));
+                    float volume = 0.6F + level.random.nextFloat() * 0.3F;
+                    float pitch = 1.0F + level.random.nextFloat() * 0.2F;
+                    level.playSound(null, context.getTarget().blockPosition(), SoundEvents.SNOW_BREAK,
+                            SoundSource.PLAYERS, volume, pitch);
                 }
             }
         }
@@ -344,6 +368,7 @@ public class IcyShellSpell extends AnimatedSpell implements RadialSpell {
 
                 this.crystalBastion = false;
             }
+            removeSpellFX(CommonClass.customLocation("icy_shell"));
         }
     }
 
