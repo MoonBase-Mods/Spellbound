@@ -1,5 +1,7 @@
 package com.ombremoon.spellbound.common.world.spell.ruin.shock;
 
+import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
+import com.ombremoon.spellbound.client.photon.converter.EffectData;
 import com.ombremoon.spellbound.common.init.SBDataTypes;
 import com.ombremoon.spellbound.common.init.SBEntities;
 import com.ombremoon.spellbound.common.init.SBSkills;
@@ -14,6 +16,7 @@ import com.ombremoon.spellbound.common.magic.sync.SpellDataKey;
 import com.ombremoon.spellbound.common.magic.sync.SyncedSpellData;
 import com.ombremoon.spellbound.common.world.entity.spell.ElectricOrb;
 import com.ombremoon.spellbound.common.world.entity.spell.FireRing;
+import com.ombremoon.spellbound.main.CommonClass;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -52,7 +55,10 @@ public class ElectricOrbSpell extends AnimatedSpell implements ChargeableSpell {
         LivingEntity caster = context.getCaster();
         Level level = context.getLevel();
         if (!level.isClientSide) {
+
             if (context.hasSkill(SBSkills.DISCHARGE) && context.isRecast() && context.getTarget() instanceof ElectricOrb orb && orb.getOwner() == caster) {
+                this.triggerSpellFX(EffectData.Entity.of(CommonClass.customLocation("stormstrike_impact"), orb.getId(), EntityEffectExecutor.AutoRotate.NONE)
+                        .setOffset(0, 0.1, 0).setScale(1.5,1.5,1.5));
                 orb.primeOrb();
                 return;
             } else {
@@ -62,6 +68,7 @@ public class ElectricOrbSpell extends AnimatedSpell implements ChargeableSpell {
             this.damage = this.getBaseDamage();
         }
     }
+
 
     @Override
     protected void onSpellTick(SpellContext context) {
@@ -160,6 +167,8 @@ public class ElectricOrbSpell extends AnimatedSpell implements ChargeableSpell {
                 }
 
                 if (context.hasSkill(SBSkills.CHAIN_ARC) && entity instanceof ElectricOrb electricOrb && electricOrb.getOwner() == orb.getOwner()) {
+                    this.triggerSpellFX(EffectData.Entity.of(CommonClass.customLocation("stormstrike_impact"), entity.getId(), EntityEffectExecutor.AutoRotate.NONE)
+                            .setOffset(0, 0.1, 0).setScale(1.5,1.5,1.5));
                     electricOrb.primeOrb();
                 }
             }

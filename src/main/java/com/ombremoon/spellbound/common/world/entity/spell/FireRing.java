@@ -55,7 +55,7 @@ public class FireRing extends VFXSpellEntity<FireRingSpell> {
         double scale = this.isExpanded() ? 1.7 : 1;
         return EffectBuilder.Entity.of(this.getEffectLocation(), this.getId(), EntityEffectExecutor.AutoRotate.NONE)
                 .setScale(scale, scale, scale)
-                .setOffset(0, -0.5, 0);
+                .setOffset(0, -1.65, 0);
     }
 
     @Override
